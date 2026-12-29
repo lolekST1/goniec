@@ -1,7 +1,7 @@
 // Rzeczy na trasie, których nie było w grze fitness: pochylony pień, strumień, pniak, jagody, drogowskaz ze wstążką,
 // oczy leszego, gąszcz na końcu drogi i ściana zamieci. Reszta (kłoda, głaz, skrzynia) jest w items.ts.
 import * as THREE from 'three';
-import { Build, lumpy, rick, rng, sheaf, treeGeometry } from './flora.ts';
+import { Build, leafTexture, lumpy, rick, rng, shadeTree, sheaf, treeGeometry } from './flora.ts';
 import { G, M } from './items.ts';
 import { rim, waterMaterial } from './shade.ts';
 import type { Scroll } from './shade.ts';
@@ -78,6 +78,7 @@ function signpost() {
   return b.geo();
 }
 
+const built = (f: (b: Build) => void) => { const b = new Build(); f(b); return b.geo(); };
 /** Żerdź na sochach z suszącym się zbożem: ślizg w Złotych Łanach. */
 function rail() {
   const b = new Build(), r = rng(8), wood = (q: THREE.Vector3) => mix(0x5f3f24, 0xb58550, 0.5 + 0.4 * Math.sin(q.x * 9 + q.y * 14));
@@ -97,11 +98,37 @@ function bale() {
   for (const x of [-2, -1, 0, 1, 2]) b.add(new THREE.TorusGeometry(0.415, 0.035, 6, 20).rotateY(Math.PI / 2).translate(x, 0, 0), 0xb3301f);
   return b.geo();
 }
-const built = (f: (b: Build) => void) => { const b = new Build(); f(b); return b.geo(); };
 /** Deska kładki; z = 0 to jej środek. */
 const board = () => built(b => b.add(new THREE.BoxGeometry(1.42, 0.09, 0.36, 6, 1, 1), q => mix(0x6a4526, 0xd0a066, 0.5 + 0.25 * Math.sin(q.x * 17) + 0.25 * Math.sin(q.z * 30 + q.x * 3))));
 
-const P = { rail: rail(), bale: bale(), stack: built(b => rick(b, 0.62)), bigStack: built(b => rick(b, 1.35)), sheaf: built(b => { sheaf(b, -0.2, 0, 1.05); sheaf(b, 0.24, 0.1, 0.95, 0.08); }), board: board(), snowpine: treeGeometry('snowpine', 5, 5), branch: branch(), stump: stump(), banks: banks(), berry: berry(), sign: signpost(), pine: treeGeometry('pine', 5, 5) };
+/** Kapliczka przy drodze: słup, daszek z gontu, wnęka ze świecą i miska dla domowika. */
+function shrine() {
+  const wood = (q: THREE.Vector3) => mix(0x5f3f24, 0xc0905a, 0.5 + 0.3 * Math.sin(q.y * 19) + 0.2 * Math.sin(q.x * 23 + q.z * 9));
+  return built(b => {
+    b.add(new THREE.CylinderGeometry(0.15, 0.2, 1.3, 9).translate(0, 0.65, 0), wood);
+    b.add(new THREE.BoxGeometry(0.95, 0.1, 0.8).translate(0, 1.32, 0.05), wood);
+    for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.09, 0.85, 0.6).translate(s * 0.4, 1.78, -0.03), wood);
+    b.add(new THREE.BoxGeometry(0.8, 0.85, 0.06).translate(0, 1.78, -0.3), 0x7a2a1c);
+    for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(0.86, 0.07, 1.05, 5, 1, 5).rotateZ(-s * 0.72).translate(s * 0.3, 2.42, 0), q => mix(0x5a3524, 0xa06a48, 0.5 + 0.5 * Math.sin(q.x * 34) * Math.sin(q.z * 9)));
+    b.add(new THREE.ConeGeometry(0.07, 0.36, 6).translate(0, 2.86, 0), 0x5a3524);
+    b.add(new THREE.LatheGeometry([[0, 0.02], [0.12, 0.02], [0.24, 0.13], [0.25, 0.16], [0.2, 0.13], [0, 0.07]].map(([x, y]) => new THREE.Vector2(x, y)), 16).translate(0.05, 1.37, 0.25), 0xb5713a);
+    for (let i = 0; i < 6; i++) b.add(new THREE.SphereGeometry(0.055, 7, 5).translate(0.05 + Math.cos(i) * 0.1, 1.5, 0.25 + Math.sin(i) * 0.1), 0x5a6fe0);
+    b.add(new THREE.CylinderGeometry(0.04, 0.045, 0.22, 7).translate(-0.24, 1.48, 0.1), 0xfff2d4);
+    for (let i = 0; i < 9; i++) b.add(new THREE.SphereGeometry(0.06, 6, 5).translate(-0.42 + i * 0.105, 1.27 + 0.03 * Math.sin(i * 2), 0.47), [0xff6a5a, 0xffd83a, 0xffffff][i % 3]);
+  });
+}
+let leafM: THREE.Material | null = null;
+const leafMat = () => (leafM ??= new THREE.MeshLambertMaterial({ vertexColors: true, map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide }));
+const shadeGeo = new Map<string, [THREE.BufferGeometry, THREE.BufferGeometry]>();
+/** Dwie lipy: nad bliższym i nad środkowym torem. W górach mają już złote liście. */
+function shadeTrees(loc: LocId) {
+  const c = loc === 'kamieniec' ? 0xd99a2c : 0x7fae3c, key = String(c);
+  let g = shadeGeo.get(key);
+  if (!g) { g = [shadeTree(23, T.laneW - 3.9, c), shadeTree(31, -3.9, c)]; shadeGeo.set(key, g); }
+  return g;
+}
+
+const P = { shrine: shrine(), rail: rail(), bale: bale(), stack: built(b => rick(b, 0.62)), bigStack: built(b => rick(b, 1.35)), sheaf: built(b => { sheaf(b, -0.2, 0, 1.05); sheaf(b, 0.24, 0.1, 0.95, 0.08); }), board: board(), snowpine: treeGeometry('snowpine', 5, 5), branch: branch(), stump: stump(), banks: banks(), berry: berry(), sign: signpost(), pine: treeGeometry('pine', 5, 5) };
 
 const mesh = (g: THREE.BufferGeometry, m: THREE.Material = paint) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
 const glow = (color: number, size: number, k = 1) => {
@@ -153,14 +180,23 @@ export function makeObstacle(o: Obstacle, sc: Scroll, sun: THREE.Vector3, loc: L
   return g;
 }
 
-let shadeTex: THREE.Texture | null = null;
-/** Plama cienia z miękkim brzegiem. */
-function shadeTexture() {
-  if (shadeTex) return shadeTex;
-  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+const shadeTex: (THREE.Texture | null)[] = [null, null];
+/** Plama z miękkim brzegiem; leafy: cień korony, postrzępiony i z plamkami słońca. */
+function shadeTexture(leafy = false) {
+  const k = leafy ? 1 : 0;
+  if (shadeTex[k]) return shadeTex[k]!;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
   const g = c.getContext('2d')!;
-  g.filter = 'blur(5px)'; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(8, 8, 48, 240, 20); g.fill();
-  return (shadeTex = new THREE.CanvasTexture(c));
+  // Rysowane kołami, nie rozmyciem: Safari nie zna filtra na canvasie.
+  const dot = (x: number, y: number, q: number, a: number) => { const l = g.createRadialGradient(x, y, q * 0.45, x, y, q); l.addColorStop(0, `rgba(255,255,255,${a})`); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(x - q, y - q, q * 2, q * 2); };
+  const r = rng(77);
+  for (let y = 40; y <= 472; y += 12) for (const x of [44, 64, 84]) dot(x, y, 34, 0.5);
+  if (leafy) {
+    for (let i = 0; i < 70; i++) { const y = 26 + r() * 460, s = r() < 0.5 ? -1 : 1; dot(64 + s * (36 + r() * 16), y, 7 + r() * 9, 0.75); }
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 46; i++) dot(26 + r() * 76, 24 + r() * 464, 3 + r() * 5, 0.55);
+  }
+  return (shadeTex[k] = new THREE.CanvasTexture(c));
 }
 
 /** Strefa ducha: rozlana woda z kładkami albo rozpalona droga z cieniami. z = 0 to jej początek. */
@@ -170,8 +206,25 @@ export class ZoneView {
   private boards: THREE.InstancedMesh | null = null; private spots: { x: number; at: number }[] = [];
   private glare: THREE.Mesh | null = null; private ghost: THREE.Sprite[] = [];
   private o = new THREE.Object3D(); private own: { dispose(): void }[] = [];
-  constructor(z: Zone, sc: Scroll, sun: THREE.Vector3) {
+  private shake: THREE.Object3D | null = null;
+  constructor(z: Zone, sc: Scroll, sun: THREE.Vector3, loc: LocId) {
     this.z = z;
+    if (z.kind === 'house') {
+      const p = z.pads[0], s = mesh(P.shrine), end = -(z.len - 1.2);
+      s.position.set(p.lane * 2.95, 0, end); s.rotation.y = -p.lane * 0.55;
+      const candle = glow(0xffc060, 2.6, 0.9); candle.position.set(p.lane * 2.85, 1.75, end + 0.5);
+      const g = new THREE.PlaneGeometry(1.9, p.b - p.a + 5).rotateX(-Math.PI / 2), m = new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, map: shadeTexture() });
+      const mat = new THREE.Mesh(g, m); mat.position.set(p.lane * T.laneW, 0.045, end + 0.6); mat.renderOrder = 1;   // światło świecy na drodze: tędy
+      this.group.add(s, candle, mat);
+      this.own.push(g, m);
+      // Domowika nie rysujemy: widać tylko dwa bursztynowe oczka przy sakwie.
+      this.shake = new THREE.Group();
+      const halo = glow(0xffa040, 1.1, 0.5), e1 = glow(0xffd25a, 0.19, 2.2), e2 = glow(0xffd25a, 0.19, 2.2);
+      e1.position.set(-0.09, 0, 0.05); e2.position.set(0.09, 0, 0.05);
+      this.shake.add(halo, e1, e2);
+      this.group.add(this.shake);
+      return;
+    }
     if (z.kind === 'flood') {
       const g = new THREE.PlaneGeometry(26, z.len + 1.4).rotateX(-Math.PI / 2), w = new THREE.Mesh(g, flowing(sc, sun));
       w.position.set(0, 0.05, -z.len / 2); w.renderOrder = -1;
@@ -189,17 +242,33 @@ export class ZoneView {
       this.group.add(this.glare);
       this.own.push(g, m);
       for (const p of z.pads) {
-        const sg = new THREE.PlaneGeometry(1.95, p.b - p.a + 0.9).rotateX(-Math.PI / 2), sm = new THREE.MeshBasicMaterial({ color: 0x0c1c3c, transparent: true, opacity: 0.78, depthWrite: false, map: shadeTexture() });
+        const sg = new THREE.PlaneGeometry(2.5, p.b - p.a + 0.9).rotateX(-Math.PI / 2), sm = new THREE.MeshBasicMaterial({ color: 0x0c1c3c, transparent: true, opacity: 0.8, depthWrite: false, map: shadeTexture(true) });
         const s = new THREE.Mesh(sg, sm);
         s.position.set(p.lane * T.laneW, 0.05, -((p.a + p.b) / 2 - z.at)); s.renderOrder = 2;
         this.group.add(s);
         this.own.push(sg, sm);
       }
+      // Cień rzucają lipy pochylone nad drogą, po jednej co kilka metrów każdego cienia.
+      const [near, over] = shadeTrees(loc), put: [THREE.BufferGeometry, number, number, number][] = [];
+      z.pads.forEach((p, i) => {
+        const n = Math.max(1, Math.round((p.b - p.a) / 4.4));
+        for (let k = 0; k < n; k++) put.push([p.lane ? near : over, p.lane || (i % 4 < 2 ? 1 : -1), p.a - z.at + (k + 0.5) * (p.b - p.a) / n, 0.94 + ((i * 3 + k) % 4) * 0.05]);
+      });
+      for (const geo of [near, over]) {
+        const list = put.filter(q => q[0] === geo), im = new THREE.InstancedMesh(geo, leafMat(), list.length), o = this.o;
+        list.forEach(([, side, at, k], i) => { o.position.set(side * 3.9, 0, -at); o.rotation.set(0, side > 0 ? 0 : Math.PI, 0); o.scale.set(1, k, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+        im.frustumCulled = false;
+        this.group.add(im); this.own.push(im);
+      }
       this.ghost = [0, 1, 2, 3].map(i => { const s = glow(0xfff6dc, 2.6 - i * 0.35, 0.9 - i * 0.12); this.group.add(s); return s; });   // południca: wir światła na miedzy
     }
   }
-  update(x: number, t: number) {
+  update(x: number, t: number, lat = 0) {
     this.group.position.z = -(this.z.at - x);
+    if (this.shake) {   // siedzi gońcowi na plecach, dopóki nie dostanie miski
+      this.shake.visible = !this.z.done && x > this.z.at - 6;
+      this.shake.position.set(lat + Math.sin(t * 11) * 0.05, 1.28 + Math.abs(Math.sin(t * 9)) * 0.08, 0.42 - this.group.position.z);
+    }
     if (this.boards) {
       this.spots.forEach((s, i) => {
         const gone = x - s.at - 0.5, o = this.o;   // deski toną jedna po drugiej, gdy goniec je minie

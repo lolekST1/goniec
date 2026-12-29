@@ -75,6 +75,20 @@ for (const [id, kind] of [['jezierzysko', 'flood'], ['lany', 'noon']] as const) 
 }
 assert.equal(play(3, { tutorial: true, goal: 400 }).n('hit'), 0, 'samouczek przechodni');
 
+// Domowik: bez miski ubywa jagód, ale zima się nie zbliża; z miską domowik pomaga.
+{
+  const make = (feed: boolean) => {
+    const r = new Run(4, false, ROUTES.find(q => q.id === 'wierzbnica')!);
+    while (r.zones.length === 0) { r.obstacles = []; if (r.toFork < 5) r.act(r.seg.good < 0 ? 'left' : 'right'); r.update(DT); }
+    const z = r.zones[0]; r.berries = []; r.bag.berries = 40; r.power = null; r.lane = feed ? z.pads[0].lane : -z.pads[0].lane;
+    while (!z.done) { r.obstacles = []; r.update(DT); }
+    return r;
+  };
+  const no = make(false), yes = make(true);
+  assert.ok(no.bag.berries < 40 - T.grab && no.storm === no.route.gap && no.stumble === 0 && !no.power, 'bez miski');
+  assert.ok(yes.bag.berries > no.bag.berries && yes.power === 'magnet', 'z miską');
+  console.log(`domowik: z 40 jagód zostaje ${no.bag.berries} bez miski i ${yes.bag.berries} z miską`);
+}
 // Kto nic nie robi, tego zima dogania, ale nie od razu.
 for (let seed = 1; seed <= 10; seed++) {
   const r = new Run(seed, true);
@@ -105,7 +119,7 @@ for (let seed = 1; seed <= 10; seed++) {
   for (let i = 0; i < 60; i++) q.update(DT);
   assert.equal(q.seg.loop, false);
   assert.equal(q.coat, 0);
-  assert.equal(q.storm, ROUTES[0].gap + T.coatPush, 'koszula cofa zimę także ponad zwykły odstęp');
+  assert.equal(q.storm, ROUTES.find(q => q.id === 'glusza')!.gap + T.coatPush, 'koszula cofa zimę także ponad zwykły odstęp');
 }
 // Ten sam przebieg z tego samego ziarna.
 assert.deepEqual(play(9, { err: 0.2 }).log, play(9, { err: 0.2 }).log);

@@ -172,8 +172,10 @@ export class World {
       case 'turn': fx.burst(at(0.5, -2), { n: 26, speed: 4, up: 2.5, gravity: 3, life: 0.8, soft: true, size: 0.35, colors: this.loc.weatherColors }); break;
       case 'loop': fx.burst(at(1.4, -3), { n: 80, speed: 5, up: 2, gravity: 0, life: 1.4, colors: [0x7dff6a, 0xc8ff9a] }); break;
       case 'push': fx.burst(at(1.2, -1), { n: 90, speed: 6, up: 4, life: 1.4, gravity: 2, colors: [0xff5a4a, 0xfff2dc, 0x9dff7a] }); break;
-      case 'zonehit': fx.burst(at(0.6, -0.4), { n: 70, speed: 4.5, up: 5, life: 1, gravity: 9, colors: e.zone.kind === 'flood' ? [0xbfe8f4, 0xffffff, 0x6fc4d8] : [0xfff2c0, 0xffc04a, 0xffffff] }); fx.shake(0.5); break;
-      case 'zonepass': fx.burst(at(1.2, -1), { n: 50, speed: 5, up: 4, life: 1.1, gravity: 4, colors: e.zone.kind === 'flood' ? [0x7fe0e8, 0xffffff] : [0xffe07a, 0xffffff] }); break;
+      case 'steal': fx.burst(at(1.2, 0.4), { n: 5, speed: 1.6, up: 2.2, life: 0.7, gravity: 7, colors: [0x5a6fe0, 0x8fa6ff] }); break;
+      case 'zonehit': if (e.zone.kind === 'house') { fx.burst(at(1.2, 0.5), { n: 40, speed: 3, up: 4, life: 0.9, gravity: 9, colors: [0x5a6fe0, 0x8fa6ff, 0xffd25a] }); break; }
+        fx.burst(at(0.6, -0.4), { n: 70, speed: 4.5, up: 5, life: 1, gravity: 9, colors: e.zone.kind === 'flood' ? [0xbfe8f4, 0xffffff, 0x6fc4d8] : [0xfff2c0, 0xffc04a, 0xffffff] }); fx.shake(0.5); break;
+      case 'zonepass': fx.burst(at(1.2, -1), { n: 50, speed: 5, up: 4, life: 1.1, gravity: 4, colors: e.zone.kind === 'flood' ? [0x7fe0e8, 0xffffff] : e.zone.kind === 'house' ? [0x8fa6ff, 0xffd25a, 0xffffff] : [0xffe07a, 0xffffff] }); break;
       case 'chest': fx.burst(at(0.9, -0.8), { n: 60, speed: 4, up: 5, life: 1.1, colors: e.power === 'magnet' ? [0x6fd0ff, 0xffffff] : e.power === 'coat' ? [0xff5a4a, 0xfff2dc] : GOLD }); break;
       case 'delivered': case 'mark': fx.burst(at(2.4, -2), { n: 90, speed: 6, up: 5, life: 1.6, gravity: 4, colors: [0xff5a4a, 0xffe14a, 0xffffff, 0x8fd0ff] }); break;
       case 'caught': fx.burst(at(1, 0.6), { n: 90, speed: 5, up: 3, gravity: 0.3, life: 1.8, soft: true, size: 3, colors: [0xffffff, 0xdfeaf8] }); break;
@@ -226,8 +228,8 @@ export class World {
     for (const q of run.zones) {
       if (old || q.at - run.x > 95) continue;
       let v = this.zones.get(q);
-      if (!v) { v = new ZoneView(q, this.scenery.sc, this.scenery.sky.dir); this.zones.set(q, v); this.scene.add(v.group); }
-      v.update(run.x, this.t);
+      if (!v) { v = new ZoneView(q, this.scenery.sc, this.scenery.sky.dir, this.loc.id); this.zones.set(q, v); this.scene.add(v.group); }
+      v.update(run.x, this.t, run.lat);
     }
     for (const [q, v] of this.zones) if (!run.zones.includes(q)) { this.scene.remove(v.group); v.dispose(); this.zones.delete(q); }
     this.berries.update(old ? [] : run.berries, run.x, this.t, run.power === 'magnet' ? this.hand.set(run.lat, 1.1 + run.height, -0.2) : null);

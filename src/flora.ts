@@ -165,9 +165,44 @@ function birch(seed: number, cards: number) {
   return b.geo();
 }
 
+/** Wierzba płacząca: niski, gruby pień i kaskady witek aż do trawy. */
+function willow(seed: number, cards: number) {
+  const b = new Build(), r = rng(seed), bend = (r() - 0.5) * 0.7, H = 2.3;
+  b.add(trunk(H, 0.32, 0.2, bend), barkCol(0x3a2c1e, 0x8a7050, H));
+  const blobs: [V3, number][] = [[V(bend, 3.35, 0), 1.0]];
+  for (let i = 0; i < 6; i++) { const a = i * 1.047 + r() * 0.5; blobs.push([V(bend + Math.cos(a) * 1.05, 2.95 + r() * 0.35, Math.sin(a) * 1.05), 0.72]); }
+  for (const [c, R] of blobs) {
+    b.add(new THREE.IcosahedronGeometry(R * 0.85, 1).translate(c.x, c.y, c.z), p => new THREE.Color().setScalar(0.4 + 0.35 * Math.max(0, (p.y - 2.3) / 1.8)), 1);
+    fluff(b, c, R, Math.round(cards * 0.6), R * 1.1, r, 2.2, 4.3, 0.65, 1.25);
+  }
+  for (let i = 0; i < 120; i++) {   // witki: wąskie wstęgi, które wyginają się na zewnątrz i opadają
+    const a = i * 2.399963, R = 0.75 + r() * 1.05, L = 1.6 + r() * 1.5, S = 5;
+    const top = V(bend + Math.cos(a) * R, 3.5 - R * 0.3 + r() * 0.3, Math.sin(a) * R), out = V(Math.cos(a), 0, Math.sin(a)), side = V(-out.z, 0, out.x), n = out.clone().add(V(0, 0.8, 0)).normalize();
+    const at = (t: number, w: number) => top.clone().addScaledVector(out, 0.55 * Math.sin(t * 1.9)).addScaledVector(side, w * 0.075 * (1 - t * 0.75)).setY(Math.max(0.25, top.y - L * t ** 1.25));
+    const c = (v: number) => new THREE.Color().setScalar((0.62 + 0.5 * v) * (0.82 + (i % 5) * 0.08));
+    for (let k = 0; k < S; k++) {
+      const t = k / S, u = (k + 1) / S;
+      b.tri([at(t, -1), at(t, 1), at(u, 1)], [n, n, n], [c(t), c(t), c(u)], 1);
+      b.tri([at(t, -1), at(u, 1), at(u, -1)], [n, n, n], [c(t), c(u), c(u)], 1);
+    }
+  }
+  return b.geo();
+}
+
+/** Lipa, która pochyla się nad drogą: korona wisi dx metrów od pnia i wysoko, żeby nie zasłaniała gońca. Kolor liści wypalony na stałe. */
+export function shadeTree(seed: number, dx: number, crown: number) {
+  const g = leafy(seed, 9), p = g.attributes.position, c = g.attributes.color, t = g.attributes.aTint, tint = new THREE.Color(crown);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), k = Math.min(1, Math.max(0, y / 3)), s = k * k * (3 - 2 * k);
+    p.setXYZ(i, p.getX(i) * 1.5 + dx * s, y * 1.5 + 1.9 * s, p.getZ(i) * 1.55);
+    if (t.getX(i) > 0.5) c.setXYZ(i, c.getX(i) * tint.r * 1.25, c.getY(i) * tint.g * 1.25, c.getZ(i) * tint.b * 1.25);
+  }
+  return g;
+}
+
 /** Drzewo danego gatunku; detail: ile kart liści na kłąb korony (mniej na słabszej karcie). */
 export function treeGeometry(kind: TreeKind, seed: number, detail: number) {
-  return kind === 'pine' || kind === 'snowpine' ? pine(seed, kind === 'snowpine') : kind === 'birch' ? birch(seed, detail) : leafy(seed, detail);
+  return kind === 'pine' || kind === 'snowpine' ? pine(seed, kind === 'snowpine') : kind === 'birch' ? birch(seed, detail) : kind === 'willow' ? willow(seed, detail) : leafy(seed, detail);
 }
 
 /** Kępa trawy: zagięte źdźbła, u dołu w kolorze ziemi, u góry jaśniejsze. */

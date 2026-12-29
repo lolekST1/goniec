@@ -12,6 +12,7 @@ export const T = {
   // Strefy duchów, w sekundach biegu: długość kładki albo cienia i zakładka (kładki) lub przerwa (cienie).
   plank: 1.15, plankOver: 0.38, shade: 0.75, sun: 0.5,
   heatUp: 1.35, heatDown: 0.7,              // po tylu sekundach słońca dopada południca; tyle trwa ochłonięcie w cieniu
+  house: 2.7, steal: 0.45, grab: 8, helper: 8,   // domowik: sekundy do kapliczki, co ile podbiera, ile porywa na odchodne, ile sekund pomaga
   rollV: 5.5, rollFrom: 48,                // głaz rusza z tylu metrów i toczy się z taką prędkością (m/s)
   mark: 500,                               // co ile metrów napis
 } as const;

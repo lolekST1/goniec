@@ -5,7 +5,7 @@
 // Nikt tu nie ginie: potknięcie skraca odstęp od zamieci, a gdy spadnie do zera, goniec wraca się ogrzać.
 import { emptyBag, T } from './tuning.ts';
 import type { Bag } from './tuning.ts';
-import { ROUTES } from './routes.ts';
+import { routeById } from './routes.ts';
 import type { Route, ZoneKind } from './routes.ts';
 
 export type Side = -1 | 1;
@@ -15,12 +15,12 @@ export type Act = 'left' | 'right' | 'up' | 'down';
 
 export interface Obstacle { kind: Kind; at: number; lane: number; done: boolean; ok?: boolean }
 /** Strefa ducha: pads to kładki (flood) albo cienie (noon), każda na jednym torze od a do b. */
-export interface Zone { kind: ZoneKind; at: number; len: number; pads: { lane: number; a: number; b: number }[]; said: boolean; done: boolean; ok: boolean }
+export interface Zone { kind: ZoneKind; at: number; len: number; pads: { lane: number; a: number; b: number }[]; said: boolean; done: boolean; ok: boolean; next: number }
 export interface Berry { at: number; lane: number; y: number; got: boolean }
 export interface Segment { start: number; end: number; leszy: boolean; good: Side; loop: boolean; index: number; gate?: number }   // gate: tu (x) goniec dobiega do celu
 
 export type Ev =
-  | { kind: 'jump' | 'slide' | 'lane' | 'land' | 'miss' | 'loop' | 'leszy' | 'caught' | 'delivered' | 'mark' | 'push' | 'final' }
+  | { kind: 'jump' | 'slide' | 'lane' | 'land' | 'miss' | 'loop' | 'leszy' | 'caught' | 'delivered' | 'mark' | 'push' | 'final' | 'steal' }
   | { kind: 'zone' | 'zonepass' | 'zonehit'; zone: Zone }
   | { kind: 'turn'; dir: Side; trick: boolean }
   | { kind: 'hit' | 'pass'; ob: Obstacle }
@@ -70,7 +70,7 @@ export class Run {
   private sinceLeszy = 0;
   private berryRow = 0;
 
-  constructor(seed = 1, tutorial = false, route: Route = ROUTES[0]) {
+  constructor(seed = 1, tutorial = false, route: Route = routeById('glusza')) {
     this.route = route;
     this.speed = speedAt(0, route.boost);
     this.storm = route.gap;
@@ -204,6 +204,7 @@ export class Run {
       const d = z.at - this.x;
       if (!z.said && d < this.speed * 2.2) { z.said = true; ev.push({ kind: 'zone', zone: z }); }
       if (z.done || d > 0) continue;
+      if (z.kind === 'house') { this.domowik(z, ev); continue; }
       if (-d > z.len) { z.done = z.ok = true; this.bag.spirits++; ev.push({ kind: 'zonepass', zone: z }); continue; }
       const safe = this.onPad(z);
       if (z.kind === 'noon') {
@@ -217,6 +218,24 @@ export class Run {
     }
     if (!sun) this.heat = Math.max(0, this.heat - dt / T.heatDown);
     this.zones = this.zones.filter(z => z.at + z.len - this.x > -12);
+  }
+
+  /** Domowik podbiera jagody, dopóki goniec nie minie kapliczki po jej stronie drogi. Nie potyka i nie przybliża zimy. */
+  private domowik(z: Zone, ev: Ev[]) {
+    if (this.onPad(z)) {
+      z.done = z.ok = true;
+      this.bag.spirits++;
+      this.power = 'magnet'; this.powerLeft = Math.max(this.powerLeft, T.helper);
+      ev.push({ kind: 'zonepass', zone: z });
+    } else if (this.x > z.at + z.len) {
+      z.done = true;
+      this.bag.berries = Math.max(0, this.bag.berries - T.grab);
+      ev.push({ kind: 'zonehit', zone: z });
+    } else if (this.t >= z.next && this.bag.berries > 0) {
+      z.next = this.t + T.steal;
+      this.bag.berries--;
+      ev.push({ kind: 'steal' });
+    }
   }
 
   private open(): Ev {
@@ -325,7 +344,7 @@ export class Run {
         prev = 'roller';
       }
       else {   // jeden tor zawsze wolny; z czasem częściej dwa zajęte
-        const lanes = [-1, 0, 1].filter(l => l !== free), both = r() < 0.35 + hard * 0.45;
+        const lanes = [-1, 0, 1].filter(l => l !== free), both = r() < this.route.pairs * (1 + hard * 1.3);
         for (const l of both ? lanes : [lanes[Math.floor(r() * 2)]]) put(r() < 0.6 ? 'rock' : 'stump', at, l);
         row(at - 5, 7, free);
         prev = 'rock';
@@ -340,6 +359,14 @@ export class Run {
   private putZone(kind: ZoneKind, at: number, v: number, last: number): number {
     const r = this.rand, flood = kind === 'flood', pads: Zone['pads'] = [], n = 3 + Math.floor(r() * 2 + Math.min(1, this.m / 1500));
     let lane = Math.floor(r() * 3) - 1, a = at;
+    if (kind === 'house') {   // kapliczka stoi przy skrajnym torze, a jagody prowadzą do niej
+      const len = v * T.house;
+      lane = r() < 0.5 ? -1 : 1;
+      if (at + len > last || (this.seg.gate !== undefined && at < this.seg.gate && at + len > this.seg.gate - 36)) return 0;
+      for (let x = at + v * 0.9; x < at + len - 1; x += 1.8) this.berries.push({ at: x, lane, y: 0.8, got: false });
+      this.zones.push({ kind, at, len, pads: [{ lane, a: at + len - v * 0.35, b: at + len }], said: false, done: false, ok: false, next: 0 });
+      return len;
+    }
     for (let i = 0; i < n; i++) {
       const b = a + v * (flood ? T.plank : T.shade) + (i || !flood ? 0 : 2);
       pads.push({ lane, a, b });
@@ -349,7 +376,7 @@ export class Run {
     }
     const len = pads[n - 1].b - at;
     if (at + len > last || (this.seg.gate !== undefined && at < this.seg.gate && at + len > this.seg.gate - 36)) { this.berries = this.berries.filter(b => b.at < at); return 0; }
-    this.zones.push({ kind, at, len, pads, said: false, done: false, ok: false });
+    this.zones.push({ kind, at, len, pads, said: false, done: false, ok: false, next: 0 });
     return len;
   }
 

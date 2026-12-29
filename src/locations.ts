@@ -1,6 +1,6 @@
 // Lokacje: ten sam bieg w innej scenerii (kolory, drzewa, pogoda, ozdoby). Czyste dane, bez Three.js.
-export type LocId = 'glusza' | 'jezioro' | 'lany' | 'kamieniec' | 'las' | 'jesien' | 'zima' | 'kupala';
-export type TreeKind = 'pine' | 'leafy' | 'birch' | 'snowpine';
+export type LocId = 'wierzbnica' | 'glusza' | 'jezioro' | 'lany' | 'kamieniec' | 'las' | 'jesien' | 'zima' | 'kupala';
+export type TreeKind = 'pine' | 'leafy' | 'birch' | 'snowpine' | 'willow';
 export type Deco = 'flowers' | 'mushrooms' | 'stones' | 'snowstones' | 'snowmounds' | 'ferns' | 'fires' | 'reeds' | 'sheaves' | 'crags';
 export type Weather = 'pollen' | 'leaves' | 'snow' | 'fireflies';
 
@@ -36,6 +36,19 @@ export interface Location {
 }
 
 export const LOCATIONS: Location[] = [
+  {
+    // Wierzbnica: polana nad brodem, wszystkiego po trochu; jasny poranek, wierzby i kwiaty.
+    id: 'wierzbnica', name: 'Wierzbnica', tagline: 'polana nad brodem, wszystkiego po trochu',
+    sky: [0x3f97dc, 0xe6f1dc], skyMid: 0x9ad3ec, fog: [32, 114], ground: [0x4f9234, 0x77b340, 0x9cbf52],
+    grass: { n: 1, tip: 0xc2e868, h: 0.32 }, path: 0x94704a, lane: 0xcaa674,
+    hemi: [0xd8f0ff, 0x66883e, 1.55], sun: { color: 0xfff3cc, intensity: 2.5 }, fill: 0.75,
+    orb: 'sun', orbColor: 0xfff3c8, orbAt: [-17, 19], hills: [0x8ab8a4, 0x5f9a5a], mountains: 0x94b4cc, peaks: 0.3,
+    clouds: 0.45, cloudLight: 0xffffff, cloudShade: 0xb0cbdc,
+    trees: ['willow', 'birch'], dense: 0.8, crowns: [0x9ccc46, 0x86bd42, 0xb4d658, 0x74ad3e],
+    deco: ['flowers', 'flowers', 'ferns', 'reeds', 'stones'], weather: 'pollen', weatherColors: [0xffffff, 0xfff4b0],
+    look: { exposure: 1.02, bloom: 0.3, rays: 0.4, sat: 1.12, vig: 0.26, lift: 0x000204 },
+    accent: '#c6ec7a',
+  },
   {
     // Borowa Głusza z Ostoi: sam bór, późna jesień, mgła między pniami. Zima idzie od tyłu.
     id: 'glusza', name: 'Borowa Głusza', tagline: 'sam bór, łąki jak na lekarstwo',

@@ -1,6 +1,6 @@
 # Goniec z Ostoi
 
-Endless runner 3D w świecie Ostoi, na telefon w pionie. Od tyłu idzie zima. Cztery trasy: Borowa Głusza (leszy), Jezierzysko (wodnik), Złote Łany (południca), Kamieniec (wszystko naraz i toczące się głazy).
+Endless runner 3D w świecie Ostoi, na telefon w pionie. Od tyłu idzie zima. Pięć tras: Wierzbnica (domowik, łatwa, dla najmłodszych), Borowa Głusza (leszy), Jezierzysko (wodnik), Złote Łany (południca), Kamieniec (wszystko naraz i toczące się głazy).
 Autor (Lolek) nie jest programistą: decyzje wyjaśniaj po polsku i zwięźle. Polecenia podawaj w składni Nushell. Push tylko za jego zgodą.
 
 ## Zasady
@@ -8,7 +8,9 @@ Autor (Lolek) nie jest programistą: decyzje wyjaśniaj po polsku i zwięźle. P
 - Liczby balansu są tylko w `src/tuning.ts`, a to, co różni trasy (cel, tempo, przeszkody, duchy, teksty), w `src/routes.ts`. Po każdej zmianie `npm test`: bot sprawdza 60 przebiegów każdej trasy i wypisuje, jak daleko dobiega gracz, który się myli.
 - Bez walki i bez śmierci, tak jak w Ostoi. Zima dogania, goniec wraca się ogrzać.
 - Czerwona wstążka zawsze wisi po dobrej stronie rozstaju. Nie wolno tego złamać, bo na tej regule opiera się leszy.
-- Duchów nie rysujemy: leszy to oczy i zielona poświata, wodnik światło pod wodą, południca wir światła na miedzy.
+- Duchów nie rysujemy: leszy to oczy i zielona poświata, wodnik światło pod wodą, południca wir światła na miedzy, domowik dwa bursztynowe oczka przy sakwie.
+- Cień w strefie południcy zawsze coś rzuca: nad każdym stoją pochylone lipy (`shadeTree`).
+- Domowik podbiera tylko jagody. Nie potyka i nie przybliża zimy.
 - Podpowiedzi gestów pojawiają się raz, na początku. Nie wracają w trakcie gry.
 - Meta stoi zawsze na prostej (`Segment.gate`), z pustą drogą przed bramą i za nią.
 

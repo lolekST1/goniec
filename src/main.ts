@@ -4,7 +4,7 @@ import { HEROES, World, webglProblem } from './world.ts';
 import { Run } from './sim.ts';
 import type { Act, Ev, Kind } from './sim.ts';
 import { T } from './tuning.ts';
-import { OPEN_BY_METERS, ROUTES } from './routes.ts';
+import { OPEN_AT_START, OPEN_BY_METERS, ROUTES } from './routes.ts';
 import type { RouteId } from './routes.ts';
 import { loadModel } from './meshAvatar.ts';
 import { isMuted, setMuted, sfx, unlockAudio, wind } from './sfx.ts';
@@ -15,14 +15,14 @@ const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const KEY = 'goniec-save';
 /** best i total: metry na każdej trasie (najdłuższy bieg i suma); done: trasy przebiegnięte do celu. */
 interface Save { best: Partial<Record<RouteId, number>>; total: Partial<Record<RouteId, number>>; done: RouteId[]; route: RouteId; berries: number; hero: string; taught: string[] }
-const save: Save = { best: {}, total: {}, done: [], route: 'glusza', berries: 0, hero: HEROES[0].id, taught: [] };
+const save: Save = { best: {}, total: {}, done: [], route: 'wierzbnica', berries: 0, hero: HEROES[0].id, taught: [] };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* gra działa też bez zapisu */ }
 // Pierwsza wersja znała jedną trasę: best był liczbą, a delivered mówiło, czy goniec dobiegł.
 const old = save as unknown as { best: unknown; delivered?: boolean };
-if (typeof old.best === 'number') { const m = old.best; save.best = { glusza: m }; save.total = { glusza: m }; if (old.delivered) save.done = ['glusza']; delete old.delivered; }
+if (typeof old.best === 'number') { const m = old.best; save.best = { glusza: m }; save.total = { glusza: m }; if (old.delivered) save.done = ['glusza']; delete old.delivered; save.route = 'glusza'; }
 const params = new URLSearchParams(location.search);
-/** Pierwsza trasa jest otwarta od razu, każda następna po dobiegnięciu do niej albo po wybieganych metrach. */
-const isOpen = (i: number) => i === 0 || params.has('trasy') || save.done.includes(ROUTES[i - 1].id) || (save.total[ROUTES[i - 1].id] ?? 0) >= OPEN_BY_METERS;
+/** Początek szlaku jest otwarty od razu, każda następna po dobiegnięciu do niej albo po wybieganych metrach. */
+const isOpen = (i: number) => i < OPEN_AT_START || params.has('trasy') || save.done.includes(ROUTES[i - 1].id) || (save.total[ROUTES[i - 1].id] ?? 0) >= OPEN_BY_METERS;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* j.w. */ } };
 
 const POWER = { magnet: ['Magnes', 'Jagody same lecą do ręki'], x2: ['Pełny kosz', 'Każda jagoda liczy się podwójnie'], coat: ['Koszula na lewą stronę', 'Na dwóch rozstajach leszy cię przepuści i zatrzyma zimę'] } as const;
@@ -186,11 +186,13 @@ async function main() {
       case 'zone': {
         const flood = e.zone.kind === 'flood', first = !met.has(e.zone.kind);
         met.add(e.zone.kind);
+        if (e.zone.kind === 'house') { sfx.creak(); return say('Domowik podbiera jagody', first ? 'Zostaw mu miskę przy kapliczce' : '', 'gold'); }
         if (flood) sfx.splash(); else sfx.noon();
         return flood ? say('Wodnik podnosi wodę', first ? 'Biegnij po kładkach, zanim utoną' : '', 'water') : say('Południca krąży nad łanem', first ? 'Biegnij od cienia do cienia' : '', 'gold');
       }
-      case 'zonehit': sfx.hit(); navigator.vibrate?.(80); if (e.zone.kind === 'flood') { sfx.splash(); return say('Chlup!', 'Zima jest bliżej', 'cold'); } return say('Południca cię dopadła', 'Zima jest bliżej', 'cold');
-      case 'zonepass': return sfx.chest();
+      case 'steal': return sfx.click();
+      case 'zonehit': if (e.zone.kind === 'house') { sfx.drop(); return say('Domowik zwiał z garścią jagód', 'Następnym razem podbiegnij do kapliczki'); } sfx.hit(); navigator.vibrate?.(80); if (e.zone.kind === 'flood') { sfx.splash(); return say('Chlup!', 'Zima jest bliżej', 'cold'); } return say('Południca cię dopadła', 'Zima jest bliżej', 'cold');
+      case 'zonepass': sfx.chest(); if (e.zone.kind === 'house') say('Domowik najadł się i pomaga', 'Przez chwilę jagody same lecą do ręki', 'gold'); return;
       case 'loop': sfx.leszy(); return say('Kręcisz się w kółko', 'Leszy zawrócił cię na ten sam rozstaj', 'moss');
       case 'push': sfx.fern(); pushAt = performance.now(); return say('Zima zostaje w tyle', `Leszy zatrzymał ją o ${T.coatPush} metrów`, 'gold');
       case 'chest': sfx.chest(); return say(POWER[e.power][0], POWER[e.power][1], 'gold');
