@@ -253,6 +253,43 @@ function firepit() {
   return b.geo();
 }
 
+const straw = (p: V3, k = 26) => mixC(0xa87420, 0xffd96a, 0.5 + 0.38 * Math.sin(Math.atan2(p.z, p.x) * k + p.y * 3) + 0.12 * Math.sin(p.y * 40));
+/** Snopek: związana w pasie wiązka zboża, u góry rozchylone kłosy. */
+export function sheaf(b: Build, x: number, z: number, s: number, tilt = 0) {
+  const prof = [[0.34, 0], [0.24, 0.35], [0.15, 0.62], [0.2, 0.8], [0.34, 1.12], [0.3, 1.2], [0, 1.22]].map(([u, v]) => new THREE.Vector2(u * s, v * s));
+  b.add(new THREE.LatheGeometry(prof, 16).rotateX(tilt).translate(x, 0, z), p => straw(p.clone().sub(V(x, 0, z))));
+  b.add(new THREE.TorusGeometry(0.17 * s, 0.035 * s, 6, 14).rotateX(Math.PI / 2 + tilt).translate(x, 0.62 * s, z + 0.62 * s * Math.sin(tilt)), 0xb3301f);
+}
+/** Kopka siana na żerdzi. */
+export function rick(b: Build, s: number) {
+  const prof = [[0.95, 0], [1.05, 0.3], [0.98, 0.8], [0.7, 1.35], [0.3, 1.8], [0.07, 2.0]].map(([u, v]) => new THREE.Vector2(u * s, v * s));
+  b.add(lumpy(new THREE.LatheGeometry(prof, 22), 0.05, 4, 4 / s), p => straw(p, 34).multiplyScalar(0.72 + 0.16 * p.y / s));
+  b.add(new THREE.CylinderGeometry(0.04 * s, 0.05 * s, 0.7 * s, 6).translate(0, 2.2 * s, 0), 0x6a4a2a);
+}
+function sheaves() { const b = new Build(); sheaf(b, 0, 0.12, 1, -0.12); sheaf(b, -0.34, -0.2, 0.95, 0.1); sheaf(b, 0.36, -0.18, 0.92, 0.1); return b.geo(); }
+
+/** Trzciny z pałkami. */
+function reeds(seed: number) {
+  const b = new Build(), r = rng(seed), up = V(0, 1, 0.2).normalize(), c0 = new THREE.Color(0x4f6a2c), c1 = new THREE.Color(0xb8b65e);
+  for (let i = 0; i < 15; i++) {
+    const a = r() * 6.28, d = Math.sqrt(r()) * 0.42, H = 0.95 + r() * 0.75, o = V(Math.cos(a) * d, -0.3, Math.sin(a) * d), t = o.clone().add(V((r() - 0.5) * 0.35, H + 0.3, (r() - 0.5) * 0.35)), f = r() * 6.28, w = V(Math.cos(f) * 0.03, 0, Math.sin(f) * 0.03);
+    b.tri([o.clone().sub(w), o.clone().add(w), t], [up, up, up], [c0, c0, c1]);
+    if (i % 3 === 0) b.add(new THREE.CapsuleGeometry(0.042, 0.2, 3, 7).translate(t.x, t.y - 0.06, t.z), 0x5f3a1e);
+  }
+  return b.geo();
+}
+
+/** Skalna iglica z łachą śniegu. */
+function crag(seed: number) {
+  const b = new Build(), r = rng(seed + 5);
+  for (let i = 0; i < 4; i++) {
+    const h = [2.6, 1.7, 1.2, 0.8][i], a = i * 2.1 + r(), d = i ? 0.75 : 0;
+    b.add(lumpy(new THREE.ConeGeometry(0.62 + h * 0.14, h, 7, 5), 0.16, seed + i * 2, 2.4).rotateY(r() * 6).translate(Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d),
+      (p, n) => mixC(0x4c525e, 0xa9abb0, 0.4 + n.x * 0.25 + 0.2 * Math.sin(p.y * 9 + p.x * 4)).lerp(new THREE.Color(0xf2f7ff), Math.max(0, Math.min(1, (n.y - 0.2) * 1.8 + (p.y / h - 0.55)))));
+  }
+  return b.geo();
+}
+
 export function decoGeometry(d: Deco, seed: number): THREE.BufferGeometry {
   switch (d) {
     case 'flowers': return flowers(seed);
@@ -262,6 +299,9 @@ export function decoGeometry(d: Deco, seed: number): THREE.BufferGeometry {
     case 'snowmounds': return snowmound(seed);
     case 'ferns': return fernPlant(seed);
     case 'fires': return firepit();
+    case 'reeds': return reeds(seed);
+    case 'sheaves': return sheaves();
+    case 'crags': return crag(seed);
   }
 }
 /** Kolory instancji ozdób (płatki); reszta bez przebarwienia. */

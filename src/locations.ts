@@ -1,7 +1,7 @@
 // Lokacje: ten sam bieg w innej scenerii (kolory, drzewa, pogoda, ozdoby). Czyste dane, bez Three.js.
-export type LocId = 'glusza' | 'las' | 'jesien' | 'zima' | 'kupala';
+export type LocId = 'glusza' | 'jezioro' | 'lany' | 'kamieniec' | 'las' | 'jesien' | 'zima' | 'kupala';
 export type TreeKind = 'pine' | 'leafy' | 'birch' | 'snowpine';
-export type Deco = 'flowers' | 'mushrooms' | 'stones' | 'snowstones' | 'snowmounds' | 'ferns' | 'fires';
+export type Deco = 'flowers' | 'mushrooms' | 'stones' | 'snowstones' | 'snowmounds' | 'ferns' | 'fires' | 'reeds' | 'sheaves' | 'crags';
 export type Weather = 'pollen' | 'leaves' | 'snow' | 'fireflies';
 
 export interface Location {
@@ -24,6 +24,8 @@ export interface Location {
   mountains: number; peaks: number; snowy?: boolean;   // góry na horyzoncie: kolor, wysokość 0..1, ośnieżone
   clouds: number; cloudLight: number; cloudShade: number;
   trees: TreeKind[];
+  dense?: number;                 // gęstość lasu (1 = zwykła), brzozy zawsze zwykłe
+  lake?: boolean;                 // jezioro po obu stronach drogi
   crowns: number[];               // kolory koron liściastych
   deco: Deco[];
   weather: Weather;
@@ -42,10 +44,49 @@ export const LOCATIONS: Location[] = [
     hemi: [0xd8e6e2, 0x4f5a34, 1.45], sun: { color: 0xffdca0, intensity: 2.7 }, fill: 0.75,
     orb: 'sun', orbColor: 0xffe0a4, orbAt: [-15, 15], hills: [0x7f9f98, 0x44685a], mountains: 0x8aa0ac, peaks: 0.5,
     clouds: 0.45, cloudLight: 0xfff4de, cloudShade: 0xa8b2b4,
-    trees: ['pine', 'pine', 'birch'], crowns: [0xe2a22c, 0xd9b53a, 0xc97a24, 0x8fa53a],
+    trees: ['pine', 'pine', 'birch'], dense: 1.9, crowns: [0xe2a22c, 0xd9b53a, 0xc97a24, 0x8fa53a],
     deco: ['ferns', 'mushrooms', 'stones'], weather: 'leaves', weatherColors: [0xe0a02a, 0xc8641e, 0xe8c840],
     look: { exposure: 1.02, bloom: 0.32, rays: 0.45, sat: 1.12, vig: 0.34, lift: 0x020302 },
     accent: '#e9b44c',
+  },
+  {
+    // Jezierzysko: rzeka i jezioro, lasu niewiele; poranna mgła nad wodą, trzciny przy samej drodze.
+    id: 'jezioro', name: 'Jezierzysko', tagline: 'rzeka i jezioro, lasu niewiele',
+    sky: [0x3f86b4, 0xdcebe8], skyMid: 0x93c6d8, fog: [22, 104], ground: [0x4a7a3c, 0x73953f, 0xa79a56],
+    grass: { n: 0.75, tip: 0xb5cc62, h: 0.36 }, path: 0x86694a, lane: 0xbfa172,
+    hemi: [0xd6ecf4, 0x54703e, 1.5], sun: { color: 0xfff0cc, intensity: 2.4 }, fill: 0.75,
+    orb: 'sun', orbColor: 0xfff2cc, orbAt: [-13, 13], hills: [0x86aab4, 0x587f74], mountains: 0x8fabc0, peaks: 0.35,
+    clouds: 0.5, cloudLight: 0xffffff, cloudShade: 0xa6c0cc,
+    trees: ['leafy', 'birch'], dense: 0.8, crowns: [0x6fa03c, 0x8fb54a, 0xb9b244, 0x5a8f46], lake: true,
+    deco: ['reeds', 'reeds', 'stones', 'flowers'], weather: 'pollen', weatherColors: [0xffffff, 0xd8f2ff],
+    look: { exposure: 1.02, bloom: 0.32, rays: 0.42, sat: 1.1, vig: 0.3, lift: 0x000306 },
+    accent: '#8fd3e6',
+  },
+  {
+    // Złote Łany: step i zboże po pas, prawie bez drzew, słońce wysoko.
+    id: 'lany', name: 'Złote Łany', tagline: 'step, ziemia jakiej nie ma nigdzie, prawie bez drzew',
+    sky: [0x3d8fd6, 0xfbe9bd], skyMid: 0xa9d2e6, fog: [34, 116], ground: [0xb98a2e, 0xd6aa42, 0x8f8a3a],
+    grass: { n: 1.25, tip: 0xffdc74, h: 0.74 }, path: 0x5a4030, lane: 0x8a6646,
+    hemi: [0xfff0d0, 0x9a7430, 1.55], sun: { color: 0xfff0c0, intensity: 2.9 }, fill: 0.7,
+    orb: 'sun', orbColor: 0xfff4c8, orbAt: [-16, 24], hills: [0xc9a860, 0xb08a3c], mountains: 0xa8a48c, peaks: 0.12,
+    clouds: 0.34, cloudLight: 0xffffff, cloudShade: 0xd2c4a8,
+    trees: ['leafy'], dense: 0.3, crowns: [0x7a9a3a, 0x93a844, 0x6a8a38],
+    deco: ['sheaves', 'flowers', 'stones'], weather: 'pollen', weatherColors: [0xffe9a0, 0xffd66a],
+    look: { exposure: 1.04, bloom: 0.34, rays: 0.4, sat: 1.12, vig: 0.28, lift: 0x040200 },
+    accent: '#ffd35a',
+  },
+  {
+    // Kamieniec: góry i kamień, lato krótkie. Pierwszy śnieg leży płatami.
+    id: 'kamieniec', name: 'Kamieniec', tagline: 'góry i kamień, lato krótkie',
+    sky: [0x4a6f9c, 0xd9dfe8], skyMid: 0x9db6cf, fog: [20, 100], ground: [0x6f7466, 0x8c8d86, 0xdfe8f2],
+    grass: { n: 0.4, tip: 0xc9bb80, h: 0.3 }, path: 0x77706a, lane: 0xaaa298,
+    hemi: [0xd4e2f4, 0x8a8c90, 1.5], sun: { color: 0xffe2bc, intensity: 2.2 }, fill: 0.65,
+    orb: 'sun', orbColor: 0xffe8c4, orbAt: [-20, 12], hills: [0x8d9db0, 0x66788a], mountains: 0x7f93ae, peaks: 1, snowy: true,
+    clouds: 0.55, cloudLight: 0xffffff, cloudShade: 0xa2b0c4,
+    trees: ['snowpine', 'pine'], dense: 0.75, crowns: [0xdfe9f4, 0xc9d9ea],
+    deco: ['crags', 'snowstones', 'snowmounds', 'stones'], weather: 'snow', weatherColors: [0xffffff],
+    look: { exposure: 0.96, bloom: 0.28, rays: 0.4, sat: 1.1, vig: 0.34, lift: 0x000206 },
+    accent: '#cfe0f4',
   },
   {
     id: 'las', name: 'Las Ostoi', tagline: 'Letni poranek, pachnie żywicą',

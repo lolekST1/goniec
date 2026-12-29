@@ -36,18 +36,22 @@ export function noiseTexture() {
 export interface Scroll {
   uX: { value: number }; uO: { value: number }; uT: { value: number }; uEdge: { value: number }; uRiver: { value: number };
   uN: { value: THREE.Texture }; uWind: { value: number };
-  uGap: { value: THREE.Vector3 };
+  uGap: { value: THREE.Vector3 }; uLake: { value: number };
+  uS: { value: number };   // droga bez zawijania (fale jadą razem z lądem)
 }
 export const scroll = (o: number, edge: number, wind = 1): Scroll => ({
   uX: { value: 0 }, uO: { value: o }, uT: { value: 0 }, uEdge: { value: edge }, uRiver: { value: 0 }, uN: { value: noiseTexture() }, uWind: { value: wind },
-  uGap: { value: new THREE.Vector3(1e4, 0, 0) },
+  uGap: { value: new THREE.Vector3(1e4, 0, 0) }, uLake: { value: 0 }, uS: { value: 0 },
 });
 
 /** Wysokość terenu nad torem: płasko przy ścieżce, dalej pagórki; okres 120 m (VIEW). */
 export const HILLS = `
 uniform vec3 uGap;   // rozstaj: z świata, przecinka w lewo, przecinka w prawo
+uniform float uLake; // 1 = jezioro po obu stronach drogi, z zatoczkami; przy rozstaju brzeg się odsuwa
 float hgt( float x, float s, float wz ) { float k = 6.2831853 / 120.0, ax = abs( x ), a = smoothstep( uEdge + 0.5, uEdge + 13.0, ax );
   float h = a * ( 1.3 + 1.0 * sin( s * k * 3.0 + x * 0.11 ) + 0.7 * sin( s * k * 5.0 - x * 0.17 + 2.0 ) + 0.4 * sin( s * k * 11.0 + x * 0.35 ) ) + smoothstep( 24.0, 85.0, ax ) * 13.0;
+  float shore = ax + 3.2 * sin( s * k * 2.0 + ( x < 0.0 ? 0.0 : 2.4 ) ) + 1.2 * sin( s * k * 7.0 + x );
+  h = mix( h, -1.9, uLake * smoothstep( uEdge + 2.0, uEdge + 7.5, shore ) * smoothstep( 66.0, 48.0, ax ) * smoothstep( 13.0, 27.0, abs( wz - uGap.x ) ) );
   h *= 1.0 - smoothstep( 13.0, 5.0, abs( wz - uGap.x ) ) * ( x < 0.0 ? uGap.y : uGap.z );
   return mix( h, -1.6, uRiver * smoothstep( 14.6, 12.2, abs( wz + 15.0 ) ) ); }`;
 /** Dolina pod lotem: łagodne wzgórza, po bokach góry; okres 300 m. */
@@ -205,7 +209,7 @@ export function metal(dark: string, mid: string, light: string) {
 export const goldMetal = () => metal('#8a4a00', '#ffb81f', '#fff0a8');
 
 /** Woda: fale, odbite niebo i błyski słońca; mgła jak w scenie. */
-export function waterMaterial(sc: { uT: { value: number }; uN: { value: THREE.Texture } }, o: { deep: number; sky: number; sun: number; dir: THREE.Vector3; flow?: number; scale?: number }) {
+export function waterMaterial(sc: { uT: { value: number }; uN: { value: THREE.Texture }; uS: { value: number } }, o: { deep: number; sky: number; sun: number; dir: THREE.Vector3; flow?: number; scale?: number }) {
   const m = new THREE.ShaderMaterial({
     transparent: true, fog: true,
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), deep: { value: new THREE.Color(o.deep) }, skyC: { value: new THREE.Color(o.sky) }, sunC: { value: new THREE.Color(o.sun) }, sd: { value: o.dir }, flow: { value: o.flow ?? 0.05 } },
@@ -214,11 +218,11 @@ export function waterMaterial(sc: { uT: { value: number }; uN: { value: THREE.Te
       void main() { vUv = uv; vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D uN; uniform float uT, flow; uniform vec3 deep, skyC, sunC, sd; varying vec3 vW; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D uN; uniform float uT, uS, flow; uniform vec3 deep, skyC, sunC, sd; varying vec3 vW; varying vec2 vUv;
       #include <common>
       #include <fog_pars_fragment>
       void main() {
-        float dist = length( cameraPosition - vW ), calm = 1.0 / ( 1.0 + dist * 0.03 ); vec2 p = vW.xz / ${(o.scale ?? 1).toFixed(2)}; float t = uT * flow;
+        float dist = length( cameraPosition - vW ), calm = 1.0 / ( 1.0 + dist * 0.03 ); vec2 p = ( vW.xz - vec2( 0.0, uS ) ) / ${(o.scale ?? 1).toFixed(2)}; float t = uT * flow;
         vec2 a = texture2D( uN, p / 9.0 + vec2( t, t * 0.4 ) ).rg, b = texture2D( uN, p / 3.7 + vec2( -t * 0.6, t ) ).rg;
         vec3 n = normalize( vec3( ( a.x + b.x - 1.0 ) * 0.42 * calm, 1.0, ( a.y + b.y - 1.0 ) * 0.42 * calm ) );
         vec3 v = normalize( cameraPosition - vW ), h = normalize( v + sd );
@@ -233,6 +237,6 @@ export function waterMaterial(sc: { uT: { value: number }; uN: { value: THREE.Te
         #include <fog_fragment>
       }`,
   });
-  Object.assign(m.uniforms, { uT: sc.uT, uN: sc.uN });
+  Object.assign(m.uniforms, { uT: sc.uT, uN: sc.uN, uS: sc.uS });
   return m;
 }

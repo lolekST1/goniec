@@ -86,6 +86,9 @@ export const sfx = {
   berry: (n: number) => tone(620 * Math.pow(2, [0, 2, 4, 7, 9, 12][n % 6] / 12), 0.12, { type: 'triangle', vol: 0.22 }),
   step: () => noise(0.05, { vol: 0.12, freq: 420 }),
   splash: () => noise(0.35, { vol: 0.4, freq: 1800 }),
+  firework: () => { tone(500 + Math.random() * 500, 0.16, { type: 'sine', to: 1700, vol: 0.05 }); noise(0.45, { vol: 0.3, freq: 700 + Math.random() * 900, at: 0.12 }); },
+  horn: () => { for (const [f, t, d] of [[196, 0, 0.35], [294, 0.32, 0.75]]) { tone(f, d, { type: 'sawtooth', vol: 0.14, at: t }); tone(f * 1.005, d, { type: 'triangle', vol: 0.25, at: t }); } },
+  noon: () => { tone(1568, 1.3, { type: 'sine', to: 1480, vol: 0.12 }); tone(2093, 1.3, { type: 'sine', to: 1976, vol: 0.09, at: 0.08 }); noise(1.1, { vol: 0.06, freq: 7000 }); },
   leszy: () => { tone(98, 1.1, { type: 'sawtooth', to: 73, vol: 0.2 }); tone(147, 1.1, { type: 'sine', to: 110, vol: 0.25, at: 0.1 }); noise(0.9, { vol: 0.2, freq: 240 }); },
   coin: () => { tone(1320, 0.08, { type: 'square', vol: 0.12 }); tone(1760, 0.16, { type: 'square', vol: 0.12, at: 0.06 }); },
   jump: () => tone(300, 0.25, { type: 'triangle', to: 760, vol: 0.3 }),
@@ -102,7 +105,11 @@ export const sfx = {
   drop: () => tone(400, 0.6, { type: 'triangle', to: 90, vol: 0.3 }),
   beep: () => tone(660, 0.12, { type: 'square', vol: 0.15 }),
   go: () => tone(1320, 0.3, { type: 'square', vol: 0.18 }),
-  fanfare: () => notes([523, 659, 784, 1047, 784, 1047], 0.12, { type: 'square', vol: 0.14, dur: 0.22 }),
+  fanfare: () => {
+    const tune: [number, number, number][] = [[523, 0, 0.18], [523, 0.18, 0.18], [523, 0.36, 0.18], [659, 0.54, 0.4], [587, 0.98, 0.2], [659, 1.18, 0.2], [784, 1.4, 0.9], [1047, 2.35, 1.3]];
+    for (const [f, t, d] of tune) { tone(f, d, { type: 'square', vol: 0.12, at: t }); tone(f / 2, d, { type: 'triangle', vol: 0.3, at: t }); tone(f * 1.26, d, { type: 'triangle', vol: 0.12, at: t }); }
+    for (let i = 0; i < 9; i++) noise(0.14, { vol: 0.5, freq: 220, at: i * 0.36 });
+  },
   record: () => notes([784, 988, 1175, 1568], 0.1, { type: 'triangle', vol: 0.35, dur: 0.3 }),
   creak: () => tone(180, 0.5, { type: 'sawtooth', to: 120, vol: 0.12 }),                 // Baba Jaga się odwraca
   growl: () => { tone(90, 0.7, { type: 'sawtooth', to: 55, vol: 0.3 }); noise(0.6, { vol: 0.3, freq: 300 }); },   // Licho

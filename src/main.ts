@@ -4,6 +4,8 @@ import { HEROES, World, webglProblem } from './world.ts';
 import { Run } from './sim.ts';
 import type { Act, Ev, Kind } from './sim.ts';
 import { T } from './tuning.ts';
+import { OPEN_BY_METERS, ROUTES } from './routes.ts';
+import type { RouteId } from './routes.ts';
 import { loadModel } from './meshAvatar.ts';
 import { isMuted, setMuted, sfx, unlockAudio, wind } from './sfx.ts';
 import { gfxMode, setGfx, stats } from './gfx.ts';
@@ -11,23 +13,31 @@ import type { GfxMode } from './gfx.ts';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 const KEY = 'goniec-save';
-interface Save { best: number; berries: number; hero: string; taught: string[]; delivered: boolean }
-const save: Save = { best: 0, berries: 0, hero: HEROES[0].id, taught: [], delivered: false };
+/** best i total: metry na każdej trasie (najdłuższy bieg i suma); done: trasy przebiegnięte do celu. */
+interface Save { best: Partial<Record<RouteId, number>>; total: Partial<Record<RouteId, number>>; done: RouteId[]; route: RouteId; berries: number; hero: string; taught: string[] }
+const save: Save = { best: {}, total: {}, done: [], route: 'glusza', berries: 0, hero: HEROES[0].id, taught: [] };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* gra działa też bez zapisu */ }
+// Pierwsza wersja znała jedną trasę: best był liczbą, a delivered mówiło, czy goniec dobiegł.
+const old = save as unknown as { best: unknown; delivered?: boolean };
+if (typeof old.best === 'number') { const m = old.best; save.best = { glusza: m }; save.total = { glusza: m }; if (old.delivered) save.done = ['glusza']; delete old.delivered; }
+const params = new URLSearchParams(location.search);
+/** Pierwsza trasa jest otwarta od razu, każda następna po dobiegnięciu do niej albo po wybieganych metrach. */
+const isOpen = (i: number) => i === 0 || params.has('trasy') || save.done.includes(ROUTES[i - 1].id) || (save.total[ROUTES[i - 1].id] ?? 0) >= OPEN_BY_METERS;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* j.w. */ } };
 
 const POWER = { magnet: ['Magnes', 'Jagody same lecą do ręki'], x2: ['Pełny kosz', 'Każda jagoda liczy się podwójnie'], coat: ['Koszula na lewą stronę', 'Na dwóch rozstajach leszy cię przepuści i zatrzyma zimę'] } as const;
 // Samouczek uczy czterech gestów, każdego raz. Ta sama lekcja dotyczy kilku przeszkód (kłoda i strumień to skok).
 type Lesson = 'up' | 'down' | 'side' | 'turn';
-const LESSON: Record<Kind | 'fork', Lesson | ''> = { log: 'up', stream: 'up', branch: 'down', rock: 'side', stump: 'side', chest: '', fork: 'turn' };
+const LESSON: Record<Kind | 'fork', Lesson | ''> = { log: 'up', stream: 'up', branch: 'down', rock: 'side', stump: 'side', roller: 'side', chest: '', fork: 'turn' };
 const TEACH: Record<Lesson, string> = {
   up: 'Przesuń w górę: skok', down: 'Przesuń w dół: ślizg', side: 'Przesuń w bok: zmiana toru', turn: 'Skręć tam, gdzie wisi czerwona wstążka',
 };
 // Zapisy z pierwszej wersji trzymały nazwy przeszkód zamiast gestów.
 save.taught = [...new Set(save.taught.map(k => LESSON[k as Kind] || k))];
 
-type Mode = 'menu' | 'run' | 'pause' | 'end';
+type Mode = 'menu' | 'run' | 'pause' | 'feast' | 'end';
 let mode: Mode = 'menu', run = new Run(1), endT = 0, heroIx = Math.max(0, HEROES.findIndex(h => h.id === save.hero));
+let routeIx = Math.max(0, ROUTES.findIndex(r => r.id === save.route));
 const show = (m: Mode) => { mode = m; document.body.dataset.mode = m; };
 
 function say(title: string, sub = '', tone = '') {
@@ -51,26 +61,47 @@ async function main() {
     await loadModel(h.id);
     if (my === heroIx) world.setHero(h);
   };
+  if (!isOpen(routeIx)) routeIx = 0;
+  world.setRoute(ROUTES[routeIx]);
   await pick(heroIx);
   document.body.classList.add('ready');
   unlockAudio();
-  void Promise.all(HEROES.map(h => loadModel(h.id)));
+  void Promise.all(HEROES.map(h => loadModel(h.id))).then(() => world.setCrowd());
+  world.onBang = () => { if (mode === 'feast') sfx.firework(); };
 
   const paintMenu = () => {
-    $('best').textContent = save.best ? `Rekord ${Math.round(save.best)} m` : 'Pierwszy bieg';
-    $('jar').textContent = save.berries ? `${save.berries} jagód w spiżarni` : 'Spiżarnia czeka na jagody';
+    const r = ROUTES[routeIx], open = isOpen(routeIx), before = ROUTES[routeIx - 1];
+    $('route').textContent = r.name;
+    $('intro').textContent = open ? r.intro
+      : `Ta trasa otworzy się, gdy dobiegniesz ${before.to} albo wybiegasz na poprzedniej łącznie ${OPEN_BY_METERS} m. Masz już ${Math.floor(save.total[before.id] ?? 0)} m.`;
+    ($('play') as HTMLButtonElement).disabled = !open;
+    $('play').textContent = open ? 'Biegnij' : 'Jeszcze zamknięta';
+    $('best').textContent = save.best[r.id] ? `Rekord ${Math.round(save.best[r.id]!)} m` : open ? 'Pierwszy bieg' : '';
+    $('jar').textContent = save.berries ? `${save.berries} jagód w spiżarni` : 'Spiżarnia jeszcze pusta';
     $('mute').textContent = isMuted() ? 'Dźwięk: nie' : 'Dźwięk: tak';
     const g = gfxMode();
     $('gfx').textContent = `Obraz: ${g === 'auto' ? 'auto' : ['lekki', 'średni', 'pełny'][g]}`;
   };
+  const chooseRoute = (i: number) => {
+    routeIx = (i + ROUTES.length) % ROUTES.length;
+    if (isOpen(routeIx)) { save.route = ROUTES[routeIx].id; store(); }
+    const veil = $('veil');
+    veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
+    paintMenu();
+    setTimeout(() => world.setRoute(ROUTES[routeIx]), 240);   // krajobraz podmienia się pod śniegiem
+  };
   const start = () => {
+    if (!isOpen(routeIx)) return;
+    const route = ROUTES[routeIx];
     const veil = $('veil');
     veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');   // śnieg zasłania cięcie kamery
     sfx.whoosh();
     setTimeout(() => {
+      world.setRoute(route);
       world.reset();
+      met.clear(); paid = { m: 0, b: 0 };
       tip = ''; $('tip').className = '';
-      run = new Run((Date.now() ^ (Math.random() * 1e9)) >>> 0, save.taught.length < 4);
+      run = new Run((Date.now() ^ (Math.random() * 1e9)) >>> 0, save.taught.length < 4, route);
       show('run');
       drawHud(true);
       say('Biegnij!', 'Zima idzie za tobą');
@@ -80,30 +111,39 @@ async function main() {
   const pause = (on: boolean) => { if (on && mode === 'run') { show('pause'); wind(0); } else if (!on && mode === 'pause') show('run'); };
 
   function finish() {
-    const m = Math.floor(run.m), record = m > save.best;
-    save.best = Math.max(save.best, m); save.berries += run.bag.berries; save.delivered ||= run.delivered;
+    const r = run.route, m = Math.floor(run.m), record = m > (save.best[r.id] ?? 0), won = mode === 'feast', i = ROUTES.findIndex(q => q.id === r.id), wasOpen = i + 1 < ROUTES.length && isOpen(i + 1);
+    save.best[r.id] = Math.max(save.best[r.id] ?? 0, m); save.total[r.id] = (save.total[r.id] ?? 0) + m - paid.m; save.berries += run.bag.berries - paid.b;
+    paid = { m, b: run.bag.berries };   // po mecie można biec dalej, więc drugi raz liczy się tylko reszta
+    if (run.delivered && !save.done.includes(r.id)) save.done.push(r.id);
     store();
-    $('e-title').textContent = run.delivered ? 'Wieść doręczona' : 'Zima cię dogoniła';
-    $('e-text').textContent = run.delivered
-      ? 'W Jezierzysku już wiedzą, że wóz jest w drodze. Reszta trasy to był już bieg po rekord, a teraz czas się ogrzać.'
-      : `Goniec wraca ogrzać się w osadzie. Do Jezierzyska zostało ${T.goal - m} m.`;
+    const next = ROUTES[i + 1], opened = !!next && isOpen(i + 1);
+    $('end').classList.toggle('won', won);
+    $('e-title').textContent = won ? 'Wieść doręczona' : 'Zima cię dogoniła';
+    $('e-text').textContent = (won ? r.done : run.delivered ? `Wieść jest już doręczona, a ten kawałek ${r.past} był biegiem po rekord.` : `Goniec wraca ogrzać się w osadzie. Zostało ${r.goal - m} m ${r.to}.`)
+      + (opened && !wasOpen ? ` Otworzyła się nowa trasa: ${next.name}.` : '');
     $('e-m').textContent = String(m);
     $('e-b').textContent = String(run.bag.berries);
-    $('e-f').textContent = String(run.bag.forks);
-    $('e-rec').textContent = record ? 'Nowy rekord!' : `Rekord: ${Math.round(save.best)} m`;
+    $('e-f').textContent = String(run.bag.spirits);
+    $('e-rec').textContent = record ? 'Nowy rekord!' : `Rekord: ${Math.round(save.best[r.id]!)} m`;
+    $('next').hidden = !(opened && run.delivered);
+    $('further').hidden = !won;
+    $('again').hidden = !$('next').hidden && won;
+    if (next) $('next').textContent = `Dalej: ${next.name}`;
     if (record) sfx.record();
     show('end');
   }
 
-  let hud = '', pushAt = 0;
+  let hud = '', pushAt = 0, feastT = 0, paid = { m: 0, b: 0 };
+  const met = new Set<string>();   // duchy spotkane w tym biegu: pełne objaśnienie tylko za pierwszym razem
   function drawHud(force = false) {
     const m = Math.floor(run.m), k = `${m}|${run.bag.berries}|${Math.ceil(run.storm)}|${run.power}${Math.ceil(run.powerLeft)}|${run.coat}`;
+    $('heat').style.opacity = String(Math.min(1, run.heat * 1.15));
     if (k === hud && !force) return;
     hud = k;
     $('m').textContent = String(m);
-    $('goal').textContent = run.delivered ? 'za Jezierzyskiem' : `do Jezierzyska ${T.goal - m} m`;
+    $('goal').textContent = run.delivered ? run.route.past : `${run.route.to} ${run.route.goal - m} m`;
     $('b').textContent = String(run.bag.berries);
-    const near = Math.max(0, 1 - run.storm / T.gap);
+    const near = Math.max(0, 1 - run.storm / run.route.gap);
     $('gap').style.setProperty('--k', String(near));
     $('gap').classList.toggle('danger', near > 0.6);
     $('frost').style.opacity = String(Math.max(0, near * 1.25 - 0.2));
@@ -143,11 +183,27 @@ async function main() {
         if (performance.now() - pushAt < 200) setTimeout(tell, 1500); else tell();   // najpierw napis o cofniętej zimie
         return;
       }
+      case 'zone': {
+        const flood = e.zone.kind === 'flood', first = !met.has(e.zone.kind);
+        met.add(e.zone.kind);
+        if (flood) sfx.splash(); else sfx.noon();
+        return flood ? say('Wodnik podnosi wodę', first ? 'Biegnij po kładkach, zanim utoną' : '', 'water') : say('Południca krąży nad łanem', first ? 'Biegnij od cienia do cienia' : '', 'gold');
+      }
+      case 'zonehit': sfx.hit(); navigator.vibrate?.(80); if (e.zone.kind === 'flood') { sfx.splash(); return say('Chlup!', 'Zima jest bliżej', 'cold'); } return say('Południca cię dopadła', 'Zima jest bliżej', 'cold');
+      case 'zonepass': return sfx.chest();
       case 'loop': sfx.leszy(); return say('Kręcisz się w kółko', 'Leszy zawrócił cię na ten sam rozstaj', 'moss');
       case 'push': sfx.fern(); pushAt = performance.now(); return say('Zima zostaje w tyle', `Leszy zatrzymał ją o ${T.coatPush} metrów`, 'gold');
       case 'chest': sfx.chest(); return say(POWER[e.power][0], POWER[e.power][1], 'gold');
-      case 'mark': sfx.bigcoin(); if (run.m < T.goal || run.delivered) say(`${Math.round(run.m / T.mark) * T.mark} m`, '', 'gold'); return;
-      case 'delivered': sfx.fanfare(); return say('Jezierzysko!', 'Wieść doręczona. Biegnij dalej po rekord', 'gold');
+      case 'mark': sfx.bigcoin(); if (run.m < run.route.goal || run.delivered) say(`${Math.round(run.m / T.mark) * T.mark} m`, '', 'gold'); return;
+      case 'delivered': {
+        sfx.fanfare();
+        feastT = 0; wind(0);
+        $('frost').style.opacity = $('heat').style.opacity = '0'; $('say').className = ''; $('tip').className = '';
+        navigator.vibrate?.([80, 60, 80, 60, 200]);
+        const v = $('veil'); v.classList.remove('gold'); void v.offsetWidth; v.classList.add('gold');
+        return show('feast');
+      }
+      case 'final': sfx.horn(); return say('Widać już bramę!', 'Ostatnia prosta', 'gold');
       case 'caught': sfx.drop(); endT = 1.5; return;
     }
   }
@@ -178,6 +234,9 @@ async function main() {
   on('play', start); on('again', start); on('home', toMenu); on('quit', toMenu);
   on('resume', () => pause(false)); on('stop', () => pause(true));
   on('prev', () => void pick(heroIx - 1)); on('nxt', () => void pick(heroIx + 1));
+  on('rprev', () => chooseRoute(routeIx - 1)); on('rnxt', () => chooseRoute(routeIx + 1));
+  on('further', () => { world.leaveFeast(); show('run'); drawHud(true); say('Biegnij dalej!', 'Teraz liczy się rekord'); });
+  on('next', () => { chooseRoute(routeIx + 1); start(); });
   on('mute', () => { setMuted(!isMuted()); paintMenu(); });
   on('gfx', () => { const order: GfxMode[] = ['auto', 0, 1, 2]; setGfx(order[(order.indexOf(gfxMode()) + 1) % 4]); paintMenu(); });
 
@@ -188,16 +247,22 @@ async function main() {
     last = now;
     if (mode === 'menu') return world.menu(dt);
     if (mode === 'pause') return world.frame(run, 0);
+    if (mode === 'feast' || (mode === 'end' && $('end').classList.contains('won'))) {
+      world.feast(run, dt);
+      if (mode === 'feast' && (feastT += dt) > 4.6) finish();
+      return;
+    }
     if (mode === 'run') {
       for (const e of run.update(dt)) react(e);
+      if (mode !== 'run') return world.frame(run, dt);
       drawHud(); teach();
-      wind(Math.max(0, 1 - run.storm / T.gap));
+      wind(Math.max(0, 1 - run.storm / run.route.gap));
       if (run.over && (endT -= dt) <= 0) finish();
     }
     world.frame(run, dt);
   }
   toMenu();
   requestAnimationFrame(loop);
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __game: { world, stats, act, start, get run() { return run; }, get mode() { return mode; } } });
+  if (params.has('test')) Object.assign(window, { __game: { world, stats, act, start, chooseRoute, get run() { return run; }, get mode() { return mode; } } });
 }
 main().catch(e => { console.error(e); $('load').textContent = 'Nie udało się wczytać gry. Odśwież stronę.'; });

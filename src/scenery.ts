@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Location, TreeKind } from './locations.ts';
 import { quality } from './gfx.ts';
 import type { Grade } from './gfx.ts';
-import { HILLS, NOISE, RIM, patchProps, scroll, terrain } from './shade.ts';
+import { HILLS, NOISE, RIM, patchProps, scroll, terrain, waterMaterial } from './shade.ts';
 import type { PropOpts, Scroll } from './shade.ts';
 import { Sky } from './sky.ts';
 import { DECO_TINT, decoGeometry, leafTexture, rng, treeGeometry, tuftGeometry } from './flora.ts';
@@ -103,6 +103,7 @@ export class Scenery {
   constructor(scene: THREE.Scene, loc: Location, edge: number, glade = false) {
     this.loc = loc;
     const sc = this.sc = scroll(O, edge);
+    sc.uLake.value = loc.lake ? 1 : 0;
     this.sky = new Sky(loc);
     scene.background = new THREE.Color(loc.sky[1]);
     scene.fog = new THREE.Fog(loc.sky[1], loc.fog[0], loc.fog[1]);
@@ -123,6 +124,12 @@ export class Scenery {
 
     this.group.add(terrain(sc, { w: 190, d: 132, back: 6, cell: 2, colors: loc.ground }));
 
+    if (loc.lake) {
+      const lake = new THREE.Mesh(new THREE.PlaneGeometry(150, 128).rotateX(-Math.PI / 2).translate(0, -0.42, -56), waterMaterial(sc, { deep: 0x2a6a80, sky: loc.sky[1], sun: loc.sun.color, dir: this.sky.dir, flow: 0.05 }));
+      lake.renderOrder = -4;
+      this.group.add(lake);
+    }
+
     // Las: gęściej przy torze, dalej rzadziej; dwa warianty kształtu na gatunek.
     const detail = [5, 8, 12][quality()];
     const forest = (kind: TreeKind, n: number, seed: number) => {
@@ -130,7 +137,7 @@ export class Scenery {
       const tint = kind === 'pine' || kind === 'snowpine' ? [0xffffff, 0xe4f0d0, 0xc8dcd0] : loc.crowns;
       this.props(treeGeometry(kind, seed, detail), slots, { len: VIEW, wind: 0.0022, tint: true }, [0.45, 0.75, 1], { tint, leaves: true, shadow: true });
     };
-    const thick = loc.id === 'glusza' ? 1.9 : 1;   // sam bór
+    const thick = loc.dense ?? 1;
     loc.trees.forEach((kind, i) => { forest(kind, Math.round((i === 0 ? 30 : 20) * (kind === 'birch' ? 1 : thick)), 5 + i * 13); forest(kind, Math.round((i === 0 ? 26 : 16) * (kind === 'birch' ? 1 : thick)), 71 + i * 17); });
 
     // Trawa: krótszy odcinek (gęsto przy kamerze), rośnie też między ścieżką a lasem.
@@ -142,11 +149,11 @@ export class Scenery {
 
     // Ozdoby przy drodze.
     loc.deco.forEach((d, i) => {
-      const r = rng(31 + i * 7), fire = d === 'fires', n = { fires: 8, snowmounds: 46, ferns: 64, flowers: 80, mushrooms: 34, stones: 36, snowstones: 30 }[d];
+      const r = rng(31 + i * 7), fire = d === 'fires', n = { fires: 8, snowmounds: 46, ferns: 64, flowers: 80, mushrooms: 34, stones: 36, snowstones: 30, reeds: 74, sheaves: 34, crags: 40 }[d];
       const slots = Array.from({ length: n }, (_, k): Slot => ({
-        x: (k % 2 ? -1 : 1) * (edge + (fire ? 2.0 : 0.1 + r() ** 1.6 * 11)), s: fire ? (k / n) * VIEW : r() * VIEW, k: (d === 'mushrooms' ? 1 : 0.8) * (0.75 + r() * 0.7), r: r() * 6.28,
+        x: (k % 2 ? -1 : 1) * (edge + (fire ? 2.0 : d === 'crags' ? 2.6 + r() ** 1.4 * 22 : d === 'sheaves' ? 1.6 + r() ** 1.3 * 16 : 0.1 + r() ** 1.6 * (d === 'reeds' ? 5 : 11))), s: fire ? (k / n) * VIEW : r() * VIEW, k: (d === 'mushrooms' ? 1 : 0.8) * (0.75 + r() * 0.7), r: r() * 6.28,
       }));
-      this.props(decoGeometry(d, 3 + i), slots, { len: VIEW, wind: d === 'ferns' || d === 'flowers' ? 0.12 : 0, tint: !!DECO_TINT[d] }, [fire ? 1 : 0.5, fire ? 1 : 0.8, 1], { tint: DECO_TINT[d], shadow: d !== 'flowers' });
+      this.props(decoGeometry(d, 3 + i), slots, { len: VIEW, wind: d === 'ferns' || d === 'flowers' ? 0.12 : d === 'reeds' ? 0.05 : 0, tint: !!DECO_TINT[d] }, [fire ? 1 : 0.5, fire ? 1 : 0.8, 1], { tint: DECO_TINT[d], shadow: d !== 'flowers' });
       if (!fire) return;
       for (const ground of [true, false]) {   // poświata na trawie i sam płomień
         const g = ground ? QUAD().rotateX(-Math.PI / 2).scale(7, 1, 7).translate(0, 0.12, 0) : QUAD().scale(1.35, 1.7, 1).translate(0, 0.92, 0.05);
@@ -190,7 +197,7 @@ export class Scenery {
   /** x: przebyty dystans (przewija las i ziemię), t: czas (wiatr, pogoda); river: rzeka w poprzek drogi (most w Wyprawie). */
   update(_dt: number, x: number, t: number, river = 0) {
     this.sc.uX.value = ((x % VIEW) + VIEW) % VIEW;
-    this.sc.uT.value = t; this.sc.uRiver.value = river;
+    this.sc.uT.value = t; this.sc.uRiver.value = river; this.sc.uS.value = x;
     this.sky.update(null, t);
     if (this.q === quality()) return;
     this.q = quality();
