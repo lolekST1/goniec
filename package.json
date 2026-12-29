@@ -1,0 +1,14 @@
+{
+  "name": "goniec",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Goniec z Ostoi: bieg przez Borową Głuszę przed zimą.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node src/sim.test.ts"
+  },
+  "dependencies": { "three": "^0.187.0" },
+  "devDependencies": { "@types/three": "^0.187.0", "typescript": "^7.0.2", "vite": "^8.4.1" }
+}

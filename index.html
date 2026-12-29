@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Goniec z Ostoi</title>
+<meta name="claude:search" content="Gra 3D w przeglądarce na telefon: endless runner w stylu Temple Run, osadzony w słowiańskim lesie. Gracz biegnie leśną drogą, przeskakuje kłody i strumienie, ślizga się pod pniami, skręca na rozstajach i ucieka przed zamiecią, a leszy myli mu drogę. Sterowanie gestami albo strzałkami, interfejs po polsku.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2c1b12">
+</head>
+<body data-mode="menu">
+<canvas id="view" aria-label="Bieg przez Borową Głuszę"></canvas>
+<div id="frost"></div>
+
+<div id="hud">
+  <div class="left"><div class="big"><b id="m">0</b> m</div><small id="goal"></small></div>
+  <button id="stop" aria-label="Pauza"><i></i><i></i></button>
+  <div class="right"><b id="b">0</b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="5.5" fill="#5a6fe0"/><circle cx="16.5" cy="16" r="5" fill="#4457c4"/><circle cx="12" cy="9" r="5" fill="#7f94ff"/><path d="M12 5c2-4 6-4 8-3-1 3-5 5-8 3z" fill="#7fc24a"/></svg></div>
+  <div id="gap"><span>Zima</span><div><i></i></div></div>
+  <div id="pow"></div>
+</div>
+<div id="say" aria-live="polite"></div>
+<div id="tip"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42V10M12 21 24 8l12 13" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></div>
+
+<section id="menu">
+  <header><h1>Goniec z&nbsp;Ostoi</h1><p>Zanim wóz ruszy do Jezierzyska, ktoś musi pobiec przodem przez Borową Głuszę. Zima już ruszyła za nim.</p></header>
+  <p id="load">Wczytuję las…</p>
+  <footer>
+    <div class="pick"><button id="prev" aria-label="Poprzedni goniec">‹</button><b id="hero"></b><button id="nxt" aria-label="Następny goniec">›</button></div>
+    <button id="play" class="main">Biegnij</button>
+    <div class="row"><span id="best"></span><span id="jar"></span></div>
+    <div class="row"><button id="mute"></button><button id="gfx"></button></div>
+  </footer>
+</section>
+
+<section id="pause" class="card"><div><h2>Pauza</h2><button id="resume" class="main">Biegnij dalej</button><button id="quit">Zakończ bieg</button></div></section>
+
+<section id="end" class="card"><div>
+  <h2 id="e-title"></h2><p id="e-text"></p>
+  <div class="score"><b id="e-m"></b> m</div><p id="e-rec"></p>
+  <dl><div><dt>Jagody</dt><dd id="e-b"></dd></div><div><dt>Rozstaje leszego</dt><dd id="e-f"></dd></div></dl>
+  <button id="again" class="main">Jeszcze raz</button><button id="home">Do osady</button>
+</div></section>
+<div id="veil"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
