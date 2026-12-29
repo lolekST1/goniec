@@ -8,6 +8,7 @@ export const T = {
   stumble: 1.1, stumbleSlow: 0.55,
   turnWindow: 13, turnTime: 0.44, loopLen: 52,
   streamW: 2.4,
+  pickLow: 0.45, pickHigh: 2,              // jagodę zbiera całe ciało: od tylu metrów pod stopami do tylu nad nimi
   powerTime: 12,
   // Strefy duchów, w sekundach biegu: długość kładki albo cienia i zakładka (kładki) lub przerwa (cienie).
   plank: 1.15, plankOver: 0.38, shade: 0.75, sun: 0.5,

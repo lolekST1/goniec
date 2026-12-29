@@ -217,7 +217,10 @@ export class World {
         const u = m.userData;
         u.open = o.ok ? Math.min(1, (u.open ?? 0) + dt * 5) : 0;
         u.lid.rotation.x = -u.open * 1.9;
-        m.position.y = o.ok ? 0 : Math.abs(Math.sin(this.t * 4)) * 0.1;
+        // Zebrana skrzynia otwiera się, podskakuje i znika, zanim goniec ją minie.
+        const gone = u.gone = o.ok ? Math.min(1, (u.gone ?? 0) + dt * 3.5) : 0, k = Math.max(0, (gone - 0.45) / 0.55);
+        m.position.y = o.ok ? gone * 0.9 : Math.abs(Math.sin(this.t * 4)) * 0.1;
+        m.scale.setScalar(Math.max(0.001, 1 - k * k)); m.visible = gone < 1;
       } else if (o.done && !o.ok && o.kind !== 'stream') {   // potrącona przeszkoda odlatuje na bok
         const u = m.userData;
         u.k = (u.k ?? 0) + dt;
