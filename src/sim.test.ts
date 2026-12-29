@@ -72,6 +72,7 @@ for (let seed = 1; seed <= 10; seed++) {
   for (let i = 0; i < 60; i++) q.update(DT);
   assert.equal(q.seg.loop, false);
   assert.equal(q.coat, 0);
+  assert.equal(q.storm, T.gap + T.coatPush, 'koszula cofa zimę także ponad zwykły odstęp');
 }
 // Ten sam przebieg z tego samego ziarna.
 assert.deepEqual(play(9, { err: 0.2 }).log, play(9, { err: 0.2 }).log);

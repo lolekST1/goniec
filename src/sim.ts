@@ -16,7 +16,7 @@ export interface Berry { at: number; lane: number; y: number; got: boolean }
 export interface Segment { start: number; end: number; leszy: boolean; good: Side; loop: boolean; index: number }
 
 export type Ev =
-  | { kind: 'jump' | 'slide' | 'lane' | 'land' | 'miss' | 'loop' | 'leszy' | 'caught' | 'delivered' | 'mark' }
+  | { kind: 'jump' | 'slide' | 'lane' | 'land' | 'miss' | 'loop' | 'leszy' | 'caught' | 'delivered' | 'mark' | 'push' }
   | { kind: 'turn'; dir: Side; trick: boolean }
   | { kind: 'hit' | 'pass'; ob: Obstacle }
   | { kind: 'berry'; n: number; at: Berry }
@@ -113,7 +113,7 @@ export class Run {
     const step = this.speed * dt, before = this.m;
     this.x += step;
     if (!this.seg.loop) this.m += step;
-    this.storm = Math.min(T.gap, this.storm + T.regain * dt);
+    if (this.storm < T.gap) this.storm = Math.min(T.gap, this.storm + T.regain * dt);   // ponad T.gap jest zapas z koszuli
     this.lat += (this.lane * T.laneW - this.lat) * Math.min(1, dt * T.laneRate);
 
     if (this.airT >= 0 && (this.airT += dt) >= T.jumpTime) {
@@ -170,7 +170,7 @@ export class Run {
 
   private open(): Ev {
     const r = this.rand(), power: Power = r < 0.36 ? 'magnet' : r < 0.68 ? 'x2' : 'coat';
-    if (power === 'coat') this.coat = 2;
+    if (power === 'coat') this.coat = T.coatForks;
     else { this.power = power; this.powerLeft = T.powerTime; }
     return { kind: 'chest', power };
   }
@@ -216,7 +216,7 @@ export class Run {
       this.seg = { start: this.x, end: this.x + T.loopLen, leszy: true, good: this.rand() < 0.5 ? -1 : 1, loop: true, index: s.index };
       ev.push({ kind: 'loop' });
     } else {
-      if (trick) { this.bag.forks++; if (this.coat > 0) this.coat--; }
+      if (trick) { this.bag.forks++; if (this.coat > 0) { this.coat--; this.storm += T.coatPush; ev.push({ kind: 'push' }); } }
       this.seg = this.makeSegment(this.x, s.index + 1);
     }
     this.obstacles = []; this.berries = [];

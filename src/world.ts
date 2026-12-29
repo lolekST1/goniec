@@ -121,6 +121,7 @@ export class World {
       case 'miss': fx.burst(at(1.2, -1.5), { n: 60, speed: 5, up: 3, gravity: 5, life: 1.1, colors: [0x5a8a3a, 0x9a6a3a, 0xe0a02a] }); fx.shake(0.7); break;
       case 'turn': fx.burst(at(0.5, -2), { n: 26, speed: 4, up: 2.5, gravity: 3, life: 0.8, soft: true, size: 0.35, colors: LEAVES }); break;
       case 'loop': fx.burst(at(1.4, -3), { n: 80, speed: 5, up: 2, gravity: 0, life: 1.4, colors: [0x7dff6a, 0xc8ff9a] }); break;
+      case 'push': fx.burst(at(1.2, -1), { n: 90, speed: 6, up: 4, life: 1.4, gravity: 2, colors: [0xff5a4a, 0xfff2dc, 0x9dff7a] }); break;
       case 'chest': fx.burst(at(0.9, -0.8), { n: 60, speed: 4, up: 5, life: 1.1, colors: e.power === 'magnet' ? [0x6fd0ff, 0xffffff] : e.power === 'coat' ? [0xff5a4a, 0xfff2dc] : GOLD }); break;
       case 'delivered': case 'mark': fx.burst(at(2.4, -2), { n: 90, speed: 6, up: 5, life: 1.6, gravity: 4, colors: [0xff5a4a, 0xffe14a, 0xffffff, 0x8fd0ff] }); break;
       case 'caught': fx.burst(at(1, 0.6), { n: 90, speed: 5, up: 3, gravity: 0.3, life: 1.8, soft: true, size: 3, colors: [0xffffff, 0xdfeaf8] }); break;
@@ -131,7 +132,7 @@ export class World {
 
   frame(run: Run, dt: number) {
     this.t += dt;
-    const near = 1 - run.storm / T.gap, tr = run.turning;
+    const near = Math.max(0, 1 - run.storm / T.gap), tr = run.turning;
     // ---- obrót na rozstaju
     let yaw = 0;
     if (tr) { const u = Math.min(1, tr.t / T.turnTime); yaw = -tr.dir * (Math.PI / 2) * (ease(u) - (u >= 0.5 ? 1 : 0)); }

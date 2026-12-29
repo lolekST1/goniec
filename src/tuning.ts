@@ -5,6 +5,7 @@ export const T = {
   jumpTime: 0.78, jumpH: 1.55, slideTime: 0.75, buffer: 0.35,
   gap: 30, regain: 0.9,                    // odstęp od zamieci (m) i ile metrów na sekundę goniec odzyskuje
   hit: 12, miss: 15, loop: 9,              // ile zamieć zyskuje: potknięcie, przegapiony rozstaj, pętla leszego
+  coatForks: 2, coatPush: 14,              // koszula: na ile rozstajów leszego i o ile metrów każdy cofa zamieć
   stumble: 1.1, stumbleSlow: 0.55,
   turnWindow: 13, turnTime: 0.44, loopLen: 52,
   streamW: 2.4,
