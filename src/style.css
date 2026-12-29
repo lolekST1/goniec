@@ -39,6 +39,9 @@ h1 { font: 700 clamp(32px, 10vw, 46px)/1.02 var(--tytul); margin: 4px 0 6px; tex
 .pick { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; }
 .pick small { display: block; font-size: 14px; line-height: 1.1; color: #fff6e4; text-shadow: 0 1px 4px #000c, 0 0 2px #000; }
 .pick b { display: block; font: 700 24px/1 var(--tytul); color: #fff6e4; text-shadow: 0 2px 6px #000a, 0 0 2px #000; }
+#level { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: -2px; }
+#level i { width: 15px; height: 15px; opacity: .4; filter: grayscale(1) drop-shadow(0 1px 1px #000a); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='10' r='5.4' fill='%235a6fe0' stroke='%23fff6e4'/%3E%3Ccircle cx='6.2' cy='8.2' r='1.5' fill='%23c4ceff'/%3E%3Cpath d='M8 5c1-4 4-5 7-4-1 3-3 5-7 4z' fill='%237fc24a'/%3E%3C/svg%3E"); }
+#level i.on { opacity: 1; filter: drop-shadow(0 1px 1px #000a); }
 .pick button { font-size: 28px; padding: 0 0 4px; }
 .row { display: flex; gap: 10px; justify-content: space-between; color: #fff6e4; font-size: 15px; text-shadow: 0 1px 4px #000c, 0 0 2px #000; }
 .row button { flex: 1; font-size: 15px; min-height: 44px; text-shadow: none; }

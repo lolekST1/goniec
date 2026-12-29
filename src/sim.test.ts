@@ -1,65 +1,34 @@
 // Testy logiki: node src/sim.test.ts
 import assert from 'node:assert/strict';
+import { Worker } from 'node:worker_threads';
+import { ERRS, play, RUNS } from './bot.test.ts';
+import type { Report } from './bot.test.ts';
 import { Run } from './sim.ts';
-import type { Ev } from './sim.ts';
 import { T } from './tuning.ts';
 import { ROUTES } from './routes.ts';
-import type { Route } from './routes.ts';
 
 const DT = 1 / 60;
-/** Bot reaguje dopiero, gdy przeszkoda jest o „react” sekund przed nim. err: szansa, że przeszkodę prześpi. */
-function play(seed: number, o: { react?: number; err?: number; wrong?: boolean; goal?: number; tutorial?: boolean; route?: Route } = {}) {
-  const r = new Run(seed, o.tutorial, o.route), log: Ev[] = [], seen = new Set<unknown>();
-  let s = seed * 7 + 1;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  while (!r.over && r.m < (o.goal ?? 3000) && r.t < 900) {
-    const n = r.next();
-    if (n && !seen.has(n)) {
-      const row = r.obstacles.filter(x => x.at === n.at && !x.done), side = ['rock', 'stump', 'roller'].includes(n.kind);
-      const lead = side ? (o.react ?? 0.6) * (n.kind === 'roller' ? 1.6 : 1) : n.kind === 'branch' ? 0.2 : n.kind === 'stream' ? 0.2 : 0.35;
-      if (n.at - r.x < r.speed * lead) {
-        if (side) {
-          const free = [-1, 0, 1].filter(l => !row.some(x => x.lane === l)).sort((a, b) => Math.abs(a - r.lane) - Math.abs(b - r.lane))[0];
-          assert.notEqual(free, undefined, 'zawsze jest wolny tor');
-          if (free === r.lane) seen.add(n);
-          else if (rnd() < (o.err ?? 0)) seen.add(n);
-          else log.push(...r.act(free < r.lane ? 'left' : 'right'));
-        } else { seen.add(n); if (rnd() >= (o.err ?? 0)) log.push(...r.act(n.kind === 'branch' ? 'down' : 'up')); }
-      }
-    }
-    // Strefy duchów: bot celuje w kładkę albo cień, w którym będzie za chwilę.
-    const z = r.zones.find(q => !q.done && q.at - r.x < r.speed * 0.6 && q.at + q.len > r.x);
-    if (z) {
-      const ahead = r.x + r.speed * 0.25, p = z.pads.find(q => q.b > ahead) ?? z.pads[z.pads.length - 1];
-      if (p.lane !== r.lane && !seen.has(p)) { if (rnd() < (o.err ?? 0)) seen.add(p); else log.push(...r.act(p.lane < r.lane ? 'left' : 'right')); }
-    }
-    if (r.toFork < 5 && !r.turning && !seen.has(r.seg)) {
-      seen.add(r.seg);
-      if (rnd() >= (o.err ?? 0)) log.push(...r.act((o.wrong && r.seg.leszy ? -r.seg.good : r.seg.good) < 0 ? 'left' : 'right'));
-    }
-    log.push(...r.update(DT));
-  }
-  return { r, log, n: (k: Ev['kind']) => log.filter(e => e.kind === k).length };
-}
-
-// Trasa jest do przebiegnięcia bez potknięcia, na każdym ziarnie, także przy reakcji 0,45 s.
-for (const route of ROUTES) {
-  let zones = 0, rollers = 0;
-  for (let seed = 1; seed <= 60; seed++) {
-    const p = play(seed, { react: 0.45, route });
-    const bad = (['hit', 'miss', 'zonehit'] as const).map(k => p.n(k));
-    assert.deepEqual(bad, [0, 0, 0], `${route.name}, ziarno ${seed}: potknięcia, rozstaje, duchy = ${bad}`);
-    assert.ok(p.r.m >= 3000);
-    zones += p.n('zonepass'); rollers += p.log.filter(e => e.kind === 'pass' && e.ob.kind === 'roller').length;
-    const d = play(seed, { react: 0.45, route, goal: route.goal });   // meta: prosta, brama tam, gdzie kończą się metry, i pusto przed nią
-    assert.equal(d.n('final'), 1);
-    assert.ok(Math.abs(d.r.gate - d.r.x) < 1.5, `brama ${d.r.gate.toFixed(1)}, goniec ${d.r.x.toFixed(1)}`);
-    assert.ok(d.r.toFork > 60 && !d.r.obstacles.some(q => Math.abs(q.at - d.r.gate) < 20), `${route.name} ${seed}: przeszkoda na mecie`);
-    if (!route.leszy) assert.equal(p.n('leszy'), 0);
-  }
-  console.log(`${route.name}: 60 tras bez potknięcia, na trasę ${(zones / 60).toFixed(1)} stref duchów`);
-  assert.equal(zones > 0, Object.keys(route.zones).length > 0);
-}
+// Każda trasa w osobnym wątku (check w bot.test.ts): 60 ziaren bez potknięcia i pomiar trudności.
+const reports = await Promise.all(ROUTES.map(route => new Promise<Report>((ok, no) => {
+  new Worker(new URL('./bot.test.ts', import.meta.url), { workerData: route.id }).on('message', ok).on('error', no);
+})));
+const pct = (a: number[]) => a.map(v => `${Math.round(v)}%`).join(' / ');
+console.log(`Do celu dobiega bot, który gubi ${ERRS.map(e => `${e * 100}%`).join(' / ')} przeszkód (${RUNS} przebiegów):`);
+ROUTES.forEach((route, i) => {
+  const q = reports[i];
+  console.log(`${route.name}: ${pct(q.done)}${route.leszy ? `, a gdy myli się u leszego ${pct(q.fooled)}` : ''}; bez błędów ${q.time.toFixed(0)} s, stref duchów na 3 km: ${q.zones.toFixed(1)}`);
+  assert.ok(q.time >= 100 && q.time <= 150, `${route.name}: bieg trwa ${q.time.toFixed(0)} s`);
+});
+// Każda następna trasa jest trudniejsza dla każdego gracza, także dla takiego, którego leszy co czwarty raz zwiedzie
+// (bot zawsze wie, gdzie jest wstążka, a człowiek nie). Remis wolno tylko przy 100%.
+const GOAL = [100, 65, 52, 40, 28];   // ile procent prób ma się udać botowi, który gubi 15% przeszkód
+reports.forEach((q, i) => {
+  assert.ok(Math.abs(q.done[1] - GOAL[i]) <= 5, `${ROUTES[i].name}: ${q.done[1].toFixed(1)}% zamiast około ${GOAL[i]}%`);
+  if (i) for (const k of ['done', 'fooled'] as const) ERRS.forEach((e, n) => {
+    const was = reports[i - 1][k][n], now = q[k][n];
+    assert.ok(now < was || (now === 100 && was === 100), `${ROUTES[i].name} nie jest trudniejsza od poprzedniej trasy (${k}, bot gubi ${e * 100}%): ${was.toFixed(1)}% i ${now.toFixed(1)}%`);
+  });
+});
 // Kto nie patrzy na kładki i cienie, ten obrywa: strefy nie da się przebiec środkiem.
 for (const [id, kind] of [['jezierzysko', 'flood'], ['lany', 'noon']] as const) {
   let hit = 0, all = 0;
@@ -98,7 +67,7 @@ for (let seed = 1; seed <= 10; seed++) {
 
 // Zła strona u leszego: ten sam rozstaj wraca, metry stoją, zamieć bliżej.
 {
-  const p = play(5, { wrong: true });
+  const p = play(5, { fooled: 1 });
   assert.ok(p.r.over && p.n('loop') >= 3);
   const q = new Run(5);
   while (!q.seg.leszy) { q.seg.end = q.x + 1; q.obstacles = []; q.act(q.seg.good < 0 ? 'left' : 'right'); for (let i = 0; i < 40; i++) q.update(DT); }
@@ -124,10 +93,4 @@ for (let seed = 1; seed <= 10; seed++) {
 // Ten sam przebieg z tego samego ziarna.
 assert.deepEqual(play(9, { err: 0.2 }).log, play(9, { err: 0.2 }).log);
 
-// Podgląd trudności: jak daleko dobiega gracz, który gubi część przeszkód.
-for (const route of ROUTES) for (const err of [0.25, 0.15, 0.08]) {
-  const d = Array.from({ length: 80 }, (_, i) => play(i + 1, { err, goal: 6000, route }).r).sort((a, b) => a.m - b.m);
-  console.log(`${route.name}, gubi ${Math.round(err * 100)}% przeszkód: mediana ${Math.round(d[40].m)} m, ${Math.round(d[40].t)} s; do celu dobiega ${Math.round(d.filter(x => x.m >= route.goal).length / 0.8)}%`);
-}
-for (const route of ROUTES) console.log(`${route.name}, czas do celu bez błędów: ${play(1, { goal: route.goal, route }).r.t.toFixed(0)} s`);
 console.log('OK');

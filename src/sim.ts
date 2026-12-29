@@ -381,5 +381,9 @@ export class Run {
   }
 
   /** Najbliższa przeszkoda przed graczem (podpowiedzi, bot w testach). */
-  next(): Obstacle | undefined { return this.obstacles.filter(o => !o.done && o.kind !== 'chest' && o.at > this.x).sort((a, b) => a.at - b.at)[0]; }
+  next(): Obstacle | undefined {
+    let n: Obstacle | undefined;
+    for (const o of this.obstacles) if (!o.done && o.kind !== 'chest' && o.at > this.x && (!n || o.at < n.at)) n = o;
+    return n;
+  }
 }

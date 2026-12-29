@@ -72,6 +72,8 @@ async function main() {
   const paintMenu = () => {
     const r = ROUTES[routeIx], open = isOpen(routeIx), before = ROUTES[routeIx - 1];
     $('route').textContent = r.name;
+    $('level').ariaLabel = `trudność ${routeIx + 1} z ${ROUTES.length}`;   // trasy idą od najłatwiejszej do najtrudniejszej
+    $('level').replaceChildren(...ROUTES.map((_, i) => Object.assign(document.createElement('i'), { className: i <= routeIx ? 'on' : '' })));
     $('intro').textContent = open ? r.intro
       : `Ta trasa otworzy się, gdy dobiegniesz ${before.to} albo wybiegasz na poprzedniej łącznie ${OPEN_BY_METERS} m. Masz już ${Math.floor(save.total[before.id] ?? 0)} m.`;
     ($('play') as HTMLButtonElement).disabled = !open;

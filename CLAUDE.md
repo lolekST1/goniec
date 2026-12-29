@@ -5,7 +5,8 @@ Autor (Lolek) nie jest programistą: decyzje wyjaśniaj po polsku i zwięźle. P
 
 ## Zasady
 - `src/sim.ts` i `src/tuning.ts` nie importują Three.js. Cały bieg da się uruchomić w Node.
-- Liczby balansu są tylko w `src/tuning.ts`, a to, co różni trasy (cel, tempo, przeszkody, duchy, teksty), w `src/routes.ts`. Po każdej zmianie `npm test`: bot sprawdza 60 przebiegów każdej trasy i wypisuje, jak daleko dobiega gracz, który się myli.
+- Liczby balansu są tylko w `src/tuning.ts`, a to, co różni trasy (cel, tempo, przeszkody, duchy, teksty), w `src/routes.ts`. Po każdej zmianie `npm test` (około minuty): bot sprawdza 60 przebiegów każdej trasy, a potem w 300 przebiegach liczy, jak często dobiega gracz, który się myli.
+- Każda następna trasa jest trudniejsza od poprzedniej, a numer trasy to liczba jagód trudności w menu. Bot, który gubi 15% przeszkód, ma dobiegać w około 100, 65, 52, 40 i 28% prób (±5). Kolejność ma się zgadzać także wtedy, gdy co czwarty raz zwiedzie go leszy, bo bot zawsze wie, gdzie jest wstążka, a dziecko nie.
 - Bez walki i bez śmierci, tak jak w Ostoi. Zima dogania, goniec wraca się ogrzać.
 - Czerwona wstążka zawsze wisi po dobrej stronie rozstaju. Nie wolno tego złamać, bo na tej regule opiera się leszy.
 - Duchów nie rysujemy: leszy to oczy i zielona poświata, wodnik światło pod wodą, południca wir światła na miedzy, domowik dwa bursztynowe oczka przy sakwie.
@@ -15,6 +16,7 @@ Autor (Lolek) nie jest programistą: decyzje wyjaśniaj po polsku i zwięźle. P
 - Meta stoi zawsze na prostej (`Segment.gate`), z pustą drogą przed bramą i za nią.
 
 ## Pliki
+- `bot.test.ts` bot i pomiar jednej trasy (każda w osobnym wątku), `sim.test.ts` reszta testów i progi trudności.
 - `sim.ts` logika, `world.ts` widok, `props.ts` nowe bryły, `main.ts` ekrany i sterowanie.
 - Reszta (`scenery`, `shade`, `sky`, `gfx`, `flora`, `items`, `fx`, `avatar`, `meshAvatar`, modele GLB) pochodzi z `fitness-gra`. Zmienione: przecinka na rozstaju (`uGap` w `shade.ts`), koniec drogi (`uEnd`), rozmiar obrazu w `gfx.ts`, wiatr w `sfx.ts`, lokacja `glusza`.
 - Zakręt: obrót o 45°, podmiana odcinka w połowie, dokończenie obrotu (`World.frame`).
