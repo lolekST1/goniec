@@ -8,7 +8,7 @@ import type { Route } from './routes.ts';
 import { ROUTES } from './routes.ts';
 import { Avatar } from './avatar.ts';
 import { DEFAULT_LOOK } from './look.ts';
-import type { Look } from './types.ts';
+import type { Look, SuitId } from './types.ts';
 import { Scenery, VIEW, weather } from './scenery.ts';
 import { locById } from './locations.ts';
 import { Fx, GOLD } from './fx.ts';
@@ -109,9 +109,9 @@ export class World {
     });
   }
 
-  setHero(h: Hero) {
+  setHero(h: Hero, suit: SuitId = 'none') {
     if (this.avatar) this.holder.remove(this.avatar.root);
-    this.avatar = new Avatar(h.color, -1, Math.PI, { ...DEFAULT_LOOK, ...h.look }, h.id);
+    this.avatar = new Avatar(h.color, -1, Math.PI, { ...DEFAULT_LOOK, ...h.look, suit }, h.id);
     this.holder.add(this.avatar.root);
   }
 
@@ -123,13 +123,13 @@ export class World {
     this.tilt = this.lean = 0; this.feastT = 0; this.gate.group.visible = false;
   }
 
-  /** Ekran tytułowy: goniec biegnie na kamerę, a za nim przez las wali zamieć. */
-  menu(dt: number) {
+  /** Ekran tytułowy: goniec biegnie na kamerę, a za nim przez las wali zamieć. sway: kołysze się na boki, żeby było widać pelerynę (stroje). */
+  menu(dt: number, sway = false) {
     this.t += dt;
     const t = this.t, run = { speed: 4.6, height: 0, kickT: -1, inLane: false, crouch: 0, stumble: 0, t, power: null, powerLeft: 0 };
     this.holder.position.set(0, 0, 0); this.holder.rotation.set(0, 0, 0);
     this.avatar.pose(run, dt);
-    this.avatar.body.rotation.set(0, 0, 0); this.avatar.body.position.z = 0;
+    this.avatar.body.rotation.set(0, sway ? Math.sin(t * 0.9) * 1.1 : 0, 0); this.avatar.body.position.z = 0;
     this.scenery.front(true);
     this.scenery.gap(1e4, false, false);
     this.scenery.update(dt, -t * 6, t);

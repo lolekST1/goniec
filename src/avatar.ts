@@ -211,9 +211,9 @@ export class Avatar {
     this.body.visible = r.stumble <= 0 || Math.sin(r.t * 30) > 0;   // miganie po potknięciu
     this.ground(r.height, this.body.position.x);
     this.setAura(r.power === 'magnet' ? 0x6fd0ff : r.power === 'x2' ? 0xffd23f : null, r.t, r.powerLeft);
-    // Peleryna unosi się z prędkością i w skoku, lekko faluje.
+    // Peleryna unosi się z prędkością i w skoku, lekko faluje. W ślizgu przylega do pleców, inaczej wbija się w drogę.
     const go = air || this.crouch > 0.01 ? 0 : Math.min(1, r.speed / 3);
-    this.cape?.wave(r.t, Math.min(1, r.speed / 7 + (air ? 0.4 : 0)));
+    this.cape?.wave(r.t, Math.min(1, r.speed / 7 + (air ? 0.4 : 0)) * (air ? 1 : 1 - this.crouch));
     if (this.rig) {
       this.rig.elbow = RIG.elbow + 0.85 * go;   // w biegu łokcie zgięte, tułów lekko w przód
       this.rig.happy = air || !!r.power;

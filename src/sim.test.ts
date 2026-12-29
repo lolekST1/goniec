@@ -6,6 +6,7 @@ import type { Report } from './bot.test.ts';
 import { Run } from './sim.ts';
 import { T } from './tuning.ts';
 import { ROUTES } from './routes.ts';
+import { newlyAffordable, SUITS } from './look.ts';
 
 const DT = 1 / 60;
 // Każda trasa w osobnym wątku (check w bot.test.ts): 60 ziaren bez potknięcia i pomiar trudności.
@@ -93,4 +94,9 @@ for (let seed = 1; seed <= 10; seed++) {
 // Ten sam przebieg z tego samego ziarna.
 assert.deepEqual(play(9, { err: 0.2 }).log, play(9, { err: 0.2 }).log);
 
+// Stroje: ceny rosną, a „Stać cię na strój” pojawia się tylko wtedy, gdy jagód wystarczyło dopiero po tym biegu.
+assert.deepEqual(SUITS.map(s => s.price), SUITS.map(s => s.price).sort((a, b) => a - b));
+assert.deepEqual(newlyAffordable(149, 150, []).map(s => s.id), ['leszy']);
+assert.deepEqual(newlyAffordable(150, 299, []), []);
+assert.deepEqual(newlyAffordable(100, 320, ['leszy']).map(s => s.id), ['wilk']);
 console.log('OK');

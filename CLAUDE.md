@@ -14,11 +14,13 @@ Autor (Lolek) nie jest programistą: decyzje wyjaśniaj po polsku i zwięźle. P
 - Domowik podbiera tylko jagody. Nie potyka i nie przybliża zimy.
 - Podpowiedzi gestów pojawiają się raz, na początku. Nie wracają w trakcie gry.
 - Meta stoi zawsze na prostej (`Segment.gate`), z pustą drogą przed bramą i za nią.
+- Stroje (`SUITS` w `src/look.ts`) kupuje się za jagody. Zmieniają tylko wygląd i nie dają żadnej przewagi, a każdy pasuje na wszystkich czterech gońców. Oglądany, niekupiony strój nie może trafić do biegu: `start` zawsze ubiera gońca w `save.suit`.
+- Zapis `goniec-save` musi wczytywać stare wersje bez utraty jagód, rekordów i otwartych tras. Nowe pola dostają wartości domyślne w `save` w `main.ts`.
 
 ## Pliki
 - `bot.test.ts` bot i pomiar jednej trasy (każda w osobnym wątku), `sim.test.ts` reszta testów i progi trudności.
 - `sim.ts` logika, `world.ts` widok, `props.ts` nowe bryły, `main.ts` ekrany i sterowanie.
-- Reszta (`scenery`, `shade`, `sky`, `gfx`, `flora`, `items`, `fx`, `avatar`, `meshAvatar`, modele GLB) pochodzi z `fitness-gra`. Zmienione: przecinka na rozstaju (`uGap` w `shade.ts`), koniec drogi (`uEnd`), rozmiar obrazu w `gfx.ts`, wiatr w `sfx.ts`, lokacja `glusza`.
+- Reszta (`scenery`, `shade`, `sky`, `gfx`, `flora`, `items`, `fx`, `avatar`, `meshAvatar`, modele GLB) pochodzi z `fitness-gra`. Zmienione: przecinka na rozstaju (`uGap` w `shade.ts`), koniec drogi (`uEnd`), rozmiar obrazu w `gfx.ts`, ceny strojów w `look.ts`, peleryna przylegająca w ślizgu (`avatar.ts`), wiatr w `sfx.ts`, lokacja `glusza`.
 - Zakręt: obrót o 45°, podmiana odcinka w połowie, dokończenie obrotu (`World.frame`).
 
 ## Polecenia

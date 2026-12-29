@@ -10,28 +10,31 @@ export const OUTFITS: [Outfit, string][] = [['tunic', 'Tunika'], ['dress', 'Sukn
 
 export const DEFAULT_LOOK: Look = { skin: SKINS[1][0], hair: 'short', hairColor: HAIR_COLORS[0][0], head: 'none', outfit: 'tunic', beard: false, suit: 'none' };
 
-// ---------- stroje bohaterów: własne postacie z klimatu Ostoi, zdobywane za odznaki i poziomy ----------
+// ---------- stroje bohaterów: własne postacie z klimatu Ostoi, kupowane za jagody; zmieniają tylko wygląd ----------
 export type SuitHead = 'crest' | 'ears' | 'antlers' | 'horns' | 'feathers';
 export type Emblem = 'bolt' | 'moon' | 'leaf' | 'gem' | 'flame';
 export interface Suit {
   id: Exclude<SuitId, 'none'>; name: string;
-  unlock: { badge: string } | { level: number }; how: string;
+  price: number;   // w jagodach
   body: number; legs: number; cape: number; accent: number; mask: number;
   head: SuitHead; emblem: Emblem;
 }
+// Od najtańszego. Bieg przynosi (średnia bota) około 210 jagód wprawnemu graczowi, a 80-90 dziecku, które gubi co czwartą przeszkodę.
 export const SUITS: Suit[] = [
-  { id: 'grom', name: 'Gromowładny', unlock: { level: 3 }, how: 'osiągnij poziom 3',
-    body: 0x1f3a8a, legs: 0x14245a, cape: 0xc8281e, accent: 0xffd23f, mask: 0x14245a, head: 'crest', emblem: 'bolt' },
-  { id: 'wilk', name: 'Wilczy Strażnik', unlock: { badge: 'streak7' }, how: 'ruszaj się 7 dni z rzędu',
-    body: 0x5a6270, legs: 0x2e333b, cape: 0x2e333b, accent: 0xd8dde6, mask: 0x2e333b, head: 'ears', emblem: 'moon' },
-  { id: 'leszy', name: 'Leśny Strażnik', unlock: { badge: 'km10' }, how: 'przebiegnij razem 10 km',
+  { id: 'leszy', name: 'Leśny Strażnik', price: 150,
     body: 0x2f6b34, legs: 0x4a3423, cape: 0x3f8a3a, accent: 0xc8e06a, mask: 0x1f4a2a, head: 'antlers', emblem: 'leaf' },
-  { id: 'smok', name: 'Smoczy Rycerz', unlock: { badge: 'juggle25' }, how: 'podbij piłkę 25 razy z rzędu',
+  { id: 'wilk', name: 'Wilczy Strażnik', price: 300,
+    body: 0x5a6270, legs: 0x2e333b, cape: 0x2e333b, accent: 0xd8dde6, mask: 0x2e333b, head: 'ears', emblem: 'moon' },
+  { id: 'grom', name: 'Gromowładny', price: 500,
+    body: 0x1f3a8a, legs: 0x14245a, cape: 0xc8281e, accent: 0xffd23f, mask: 0x14245a, head: 'crest', emblem: 'bolt' },
+  { id: 'smok', name: 'Smoczy Rycerz', price: 800,
     body: 0x5a2a8a, legs: 0x2a1450, cape: 0x3a1a6a, accent: 0x6be3d4, mask: 0x2a1450, head: 'horns', emblem: 'gem' },
-  { id: 'zar', name: 'Żar-Ptak', unlock: { badge: 'fern' }, how: 'znajdź kwiat paproci w Noc Kupały',
+  { id: 'zar', name: 'Żar-Ptak', price: 1200,
     body: 0xe0601e, legs: 0x8a2a10, cape: 0xffb02e, accent: 0xfff07a, mask: 0xc8281e, head: 'feathers', emblem: 'flame' },
 ];
 export const suitById = (id: SuitId) => SUITS.find(s => s.id === id) ?? null;
+/** Stroje, na które jagód wystarczyło dopiero teraz: było before, jest after. */
+export const newlyAffordable = (before: number, after: number, owned: SuitId[]) => SUITS.filter(s => before < s.price && s.price <= after && !owned.includes(s.id));
 
 /** Model 3D postaci (public/models/<id>.glb) z wieku i płci. */
 const MODELS = { adult: { m: 'biegacz', f: 'kobieta' }, child: { m: 'chlopiec', f: 'dziewczynka' } } as const;

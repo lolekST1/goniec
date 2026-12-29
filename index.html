@@ -31,7 +31,17 @@
     <div class="pick"><button id="prev" aria-label="Poprzedni goniec">‹</button><div><small>Goniec</small><b id="hero"></b></div><button id="nxt" aria-label="Następny goniec">›</button></div>
     <button id="play" class="main">Biegnij</button>
     <div class="row"><span id="best"></span><span id="jar"></span></div>
-    <div class="row"><button id="mute"></button><button id="gfx"></button></div>
+    <div class="row"><button id="shopb">Stroje</button><button id="mute"></button><button id="gfx"></button></div>
+  </footer>
+</section>
+
+<section id="shop">
+  <header><h2>Stroje</h2><p>Za jagody ze spiżarni wymienisz tu strój, który pasuje na każdego gońca. Zmienia tylko wygląd, więc zima goni tak samo szybko.</p></header>
+  <footer>
+    <div class="pick"><button id="sprev" aria-label="Poprzedni strój">‹</button><div aria-live="polite"><small id="s-price"></small><b id="s-name"></b></div><button id="snxt" aria-label="Następny strój">›</button></div>
+    <button id="s-do" class="main"></button>
+    <div class="row"><span id="s-jar"></span></div>
+    <button id="s-back">Wróć</button>
   </footer>
 </section>
 
@@ -39,7 +49,7 @@
 
 <section id="end" class="card"><div>
   <h2 id="e-title"></h2><p id="e-text"></p>
-  <div class="score"><b id="e-m"></b> m</div><p id="e-rec"></p>
+  <div class="score"><b id="e-m"></b> m</div><p id="e-rec"></p><p id="e-suit"></p>
   <dl><div><dt>Jagody</dt><dd id="e-b"></dd></div><div><dt>Ominięte duchy</dt><dd id="e-f"></dd></div></dl>
   <button id="next" class="main" hidden></button><button id="further" hidden>Biegnij dalej po rekord</button><button id="again" class="main">Jeszcze raz</button><button id="home">Do osady</button>
 </div></section>
