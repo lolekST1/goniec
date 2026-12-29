@@ -1,0 +1,46 @@
+# Wystawia grę na GitHub Pages po każdym wejściu na main, zawsze pod tym samym adresem.
+# Jednorazowo trzeba włączyć Pages: Settings -> Pages -> Source: GitHub Actions
+# (token workflow nie ma prawa zrobić tego sam).
+name: Wystaw grę
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  buduj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      # Bot przebiega 60 tras; niegrywalna wersja nie wyjedzie.
+      - run: npm test
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  wystaw:
+    needs: buduj
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.wystawienie.outputs.page_url }}
+    steps:
+      - id: wystawienie
+        uses: actions/deploy-pages@v4

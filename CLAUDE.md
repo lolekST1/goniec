@@ -17,3 +17,6 @@ Autor (Lolek) nie jest programistą: decyzje wyjaśniaj po polsku i zwięźle. P
 
 ## Polecenia
 `npm install`, `npm run dev`, `npm test`, `npm run build`. Adres z `?test` odsłania `window.__game`, `?q=0|1|2` wymusza jakość obrazu.
+
+## Wystawianie
+Każdy push na `main` przechodzi testy, buduje się i trafia na https://lolekst1.github.io/goniec/ (`.github/workflows/pages.yml`).
