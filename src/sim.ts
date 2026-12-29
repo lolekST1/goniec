@@ -251,7 +251,7 @@ export class Run {
       if (b.got) continue;
       const d = b.at - this.x;
       if (d > (magnet ? 2.5 : 0.6) || d < -0.8) continue;
-      if (!magnet && (Math.abs(b.lane * T.laneW - this.lat) > 0.8 || Math.abs(this.height + 0.8 - b.y) > 0.95)) continue;
+      if (!magnet && (Math.abs(b.lane * T.laneW - this.lat) > 0.8 || b.y < this.height - T.pickLow || b.y > this.height + T.pickHigh)) continue;
       b.got = true;
       this.bag.berries += this.power === 'x2' ? 2 : 1;
       ev.push({ kind: 'berry', n: this.berryRow++, at: b });

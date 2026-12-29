@@ -294,7 +294,7 @@ export class Berries {
     for (const b of list) {
       const d = b.at - x;
       if (b.got || d > 70 || n >= 90) continue;
-      const o = this.o, k = pull && d < 9 ? Math.min(1, (9 - d) / 7) : 0;   // magnes: lecą do gońca
+      const o = this.o, k = pull && d < 9 && d > -0.8 ? Math.min(1, (9 - d) / 7) : 0;   // magnes: lecą do gońca, ale nie te, które już minął
       o.position.set(b.lane * T.laneW, b.y + Math.sin(t * 4 + b.at) * 0.06, -d);
       if (k > 0) o.position.lerp(pull!, k * k);
       o.rotation.y = t * 2.2 + b.at;

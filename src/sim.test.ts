@@ -59,6 +59,19 @@ assert.equal(play(3, { tutorial: true, goal: 400 }).n('hit'), 0, 'samouczek prze
   assert.ok(yes.bag.berries > no.bag.berries && yes.power === 'magnet', 'z miską');
   console.log(`domowik: z 40 jagód zostaje ${no.bag.berries} bez miski i ${yes.bag.berries} z miską`);
 }
+// Jagoda, która dotyka gońca (głowy w biegu, stóp w skoku), zawsze jest zebrana; ta wysoko nad głową zostaje.
+{
+  const got = (y: number, air = -1) => {
+    const r = new Run(1);
+    r.obstacles = []; r.airT = air; r.berries = [{ at: r.x + 0.3, lane: 0, y, got: false }];
+    r.update(DT);
+    return r.bag.berries === 1;
+  };
+  assert.ok(got(0.8) && got(1.81), 'jagoda na wysokości głowy');
+  assert.ok(!got(2.35), 'na szczyt łuku trzeba skoczyć');
+  const low = T.jumpTime * 0.23;   // stopy są wtedy nieco ponad metr nad ziemią
+  assert.ok(got(0.8, low) && got(2.35, T.jumpTime / 2) && !got(0.8, T.jumpTime / 2), 'w skoku');
+}
 // Kto nic nie robi, tego zima dogania, ale nie od razu.
 for (let seed = 1; seed <= 10; seed++) {
   const r = new Run(seed, true);
