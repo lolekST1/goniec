@@ -16,11 +16,15 @@ const save: Save = { best: 0, berries: 0, hero: HEROES[0].id, taught: [], delive
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* gra działa też bez zapisu */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* j.w. */ } };
 
-const POWER = { magnet: ['Magnes', 'Jagody same lecą do ręki'], x2: ['Pełny kosz', 'Każda jagoda liczy się podwójnie'], coat: ['Koszula na lewą stronę', 'Leszy nie zmyli cię na dwóch rozstajach'] } as const;
-const TEACH: Partial<Record<Kind | 'fork', [string, string]>> = {
-  log: ['up', 'Przesuń w górę: skok'], stream: ['up', 'Przesuń w górę: skok'], branch: ['down', 'Przesuń w dół: ślizg'],
-  rock: ['side', 'Przesuń w bok: zmiana toru'], stump: ['side', 'Przesuń w bok: zmiana toru'], fork: ['turn', 'Skręć tam, gdzie wisi czerwona wstążka'],
+const POWER = { magnet: ['Magnes', 'Jagody same lecą do ręki'], x2: ['Pełny kosz', 'Każda jagoda liczy się podwójnie'], coat: ['Koszula na lewą stronę', 'Na dwóch rozstajach leszego każda strona jest dobra'] } as const;
+// Samouczek uczy czterech gestów, każdego raz. Ta sama lekcja dotyczy kilku przeszkód (kłoda i strumień to skok).
+type Lesson = 'up' | 'down' | 'side' | 'turn';
+const LESSON: Record<Kind | 'fork', Lesson | ''> = { log: 'up', stream: 'up', branch: 'down', rock: 'side', stump: 'side', chest: '', fork: 'turn' };
+const TEACH: Record<Lesson, string> = {
+  up: 'Przesuń w górę: skok', down: 'Przesuń w dół: ślizg', side: 'Przesuń w bok: zmiana toru', turn: 'Skręć tam, gdzie wisi czerwona wstążka',
 };
+// Zapisy z pierwszej wersji trzymały nazwy przeszkód zamiast gestów.
+save.taught = [...new Set(save.taught.map(k => LESSON[k as Kind] || k))];
 
 type Mode = 'menu' | 'run' | 'pause' | 'end';
 let mode: Mode = 'menu', run = new Run(1), endT = 0, heroIx = Math.max(0, HEROES.findIndex(h => h.id === save.hero));
@@ -65,6 +69,7 @@ async function main() {
     sfx.whoosh();
     setTimeout(() => {
       world.reset();
+      tip = ''; $('tip').className = '';
       run = new Run((Date.now() ^ (Math.random() * 1e9)) >>> 0, save.taught.length < 4);
       show('run');
       drawHud(true);
@@ -102,20 +107,22 @@ async function main() {
     $('gap').style.setProperty('--k', String(near));
     $('gap').classList.toggle('danger', near > 0.6);
     $('frost').style.opacity = String(Math.max(0, near * 1.25 - 0.2));
-    $('pow').textContent = [run.power && `${POWER[run.power][0]} ${Math.ceil(run.powerLeft)} s`, run.coat && `${POWER.coat[0]} ×${run.coat}`].filter(Boolean).join(' · ');
+    $('pow').textContent = [run.power && `${POWER[run.power][0]} ${Math.ceil(run.powerLeft)} s`, run.coat && `Koszula chroni jeszcze przez ${run.coat === 1 ? '1 rozstaj' : `${run.coat} rozstaje`} leszego`].filter(Boolean).join(' · ');
   }
 
-  // Podpowiedź przy pierwszym spotkaniu z każdą przeszkodą; znika na zawsze, gdy gracz raz sobie poradzi.
-  let tip = '';
+  // Podpowiedź przy pierwszym spotkaniu z każdym gestem. Gdy przeszkoda albo rozstaj minie, lekcja jest skończona
+  // na zawsze, także po potknięciu: napis ma uczyć na początku, a nie wracać w trakcie gry.
+  let tip: Lesson | '' = '';
   function teach() {
     const o = run.next(), f = run.toFork < 24 && !run.turning;
     const what: Kind | 'fork' | '' = f ? 'fork' : o && o.at - run.x < 20 ? o.kind : '';
-    const t = what && !save.taught.includes(what) ? TEACH[what] : undefined, key = t ? t[0] : '';
+    const next = what ? LESSON[what] : '', key = next && !save.taught.includes(next) ? next : '';
     if (key === tip) return;
+    if (tip) learned(tip);
     tip = key;
     const e = $('tip');
-    e.className = t ? `on ${t[0]}` : '';
-    if (t) e.querySelector('span')!.textContent = t[1];
+    e.className = key ? `on ${key}` : '';
+    if (key) e.querySelector('span')!.textContent = TEACH[key];
   }
   const learned = (k: string) => { if (!save.taught.includes(k)) { save.taught.push(k); store(); } };
 
@@ -127,11 +134,11 @@ async function main() {
       case 'land': return sfx.land();
       case 'lane': return;
       case 'berry': return sfx.berry(e.n);
-      case 'pass': if (e.ob.kind === 'stream') sfx.splash(); return learned(e.ob.kind);
+      case 'pass': if (e.ob.kind === 'stream') sfx.splash(); return;
       case 'hit': sfx.hit(); navigator.vibrate?.(60); return say('Ups!', 'Zima jest bliżej', 'cold');
-      case 'turn': sfx.whoosh(); return e.trick ? undefined : learned('fork');
+      case 'turn': return sfx.whoosh();
       case 'miss': sfx.hit(); navigator.vibrate?.(90); return say('Prosto w gąszcz', 'Na rozstaju skręć w stronę wstążki', 'cold');
-      case 'leszy': sfx.leszy(); return run.tricky ? say('Leszy myli drogę', 'Szukaj czerwonej wstążki', 'moss') : say('Leszy patrzy', 'Ale koszulę masz na lewą stronę');
+      case 'leszy': sfx.leszy(); return run.tricky ? say('Leszy myli drogę', 'Szukaj czerwonej wstążki', 'moss') : say('Leszy cię nie zmyli', 'Masz koszulę na lewą stronę, więc skręć, gdzie chcesz', 'gold');
       case 'loop': sfx.leszy(); return say('Kręcisz się w kółko', 'Leszy zawrócił cię na ten sam rozstaj', 'moss');
       case 'chest': sfx.chest(); return say(POWER[e.power][0], POWER[e.power][1], 'gold');
       case 'mark': sfx.bigcoin(); if (run.m < T.goal || run.delivered) say(`${Math.round(run.m / T.mark) * T.mark} m`, '', 'gold'); return;
